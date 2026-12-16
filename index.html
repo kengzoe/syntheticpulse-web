@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyntheticPulse | Quantitative Algorithmic Research</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        pulse: {
+                            green: '#10b981',
+                            blue: '#3b82f6',
+                            dark: '#09090b',
+                            card: '#18181b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #e4e4e7;
+        }
+        .bg-grid {
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .glass {
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glow-green { box-shadow: 0 0 20px rgba(16, 185, 129, 0.15); }
+        .glow-blue { box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
+        .text-gradient {
+            background: linear-gradient(to right, #10b981, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased bg-grid min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass border-b border-zinc-800">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <span class="font-bold text-lg tracking-tight">SyntheticPulse<span class="text-emerald-500">.</span></span>
+            </div>
+            <div class="hidden md:flex space-x-8 text-sm text-zinc-400 font-medium">
+                <a href="#lab" class="hover:text-white transition">The Lab</a>
+                <a href="#research" class="hover:text-white transition">Research</a>
+                <a href="#manifesto" class="hover:text-white transition">Manifesto</a>
+            </div>
+            <a href="#access" class="bg-emerald-500 hover:bg-emerald-600 text-black text-sm font-bold px-4 py-2 rounded-md transition">Request Access</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="pt-32 pb-20 px-6 max-w-6xl mx-auto text-center relative">
+        <div class="inline-flex items-center space-x-2 bg-zinc-900 border border-zinc-800 rounded-full px-4 py-1.5 mb-8">
+            <span class="flex h-2 w-2 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span class="text-xs font-mono text-zinc-400 uppercase tracking-widest">Cloud Nodes Active</span>
+        </div>
+        
+        <h1 class="text-4xl md:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+            Empirical Truth in<br><span class="text-gradient">Synthetic Markets.</span>
+        </h1>
+        
+        <p class="text-lg md:text-xl text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+            We don't guess. We measure. SyntheticPulse is an independent, cloud-native algorithmic research lab dedicated to exposing the mathematical reality of Deriv's synthetic indices.
+        </p>
+        
+        <div class="flex flex-col sm:flex-row justify-center gap-4">
+            <a href="#lab" class="bg-white text-black font-bold px-8 py-3 rounded-md hover:bg-zinc-200 transition">View Live Telemetry</a>
+            <a href="#manifesto" class="bg-zinc-900 border border-zinc-700 text-white font-bold px-8 py-3 rounded-md hover:bg-zinc-800 transition">Read the Manifesto</a>
+        </div>
+    </header>
+
+    <!-- The Lab (Live Telemetry Mockup) -->
+    <section id="lab" class="py-20 px-6 max-w-6xl mx-auto">
+        <div class="text-center mb-16">
+            <h2 class="text-sm font-mono text-emerald-500 uppercase tracking-widest mb-2">// Active Experiments</h2>
+            <h3 class="text-3xl md:text-4xl font-bold">The Quantitative Lab</h3>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Card 1: Step Index -->
+            <div class="glass rounded-xl p-8 border-l-4 border-rose-500 relative overflow-hidden">
+                <div class="absolute top-4 right-4 bg-rose-500/10 text-rose-400 text-xs font-mono px-2 py-1 rounded">CONCLUDED</div>
+                <h4 class="text-xl font-bold mb-2">Project 01: The Step Index Audit</h4>
+                <p class="text-zinc-500 text-sm mb-6">Testing tick-scalping viability on a fixed-step random walk.</p>
+                
+                <div class="space-y-4 font-mono text-sm">
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-500">Sample Size</span>
+                        <span class="text-white">46,848 Ticks</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-500">Executions</span>
+                        <span class="text-white">4,109 Trades</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-500">Win Rate (Mode A)</span>
+                        <span class="text-rose-400">50.0% (Baseline)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Verdict</span>
+                        <span class="text-rose-400 font-bold">Pure Noise / -EV</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Volatility Spectrum -->
+            <div class="glass rounded-xl p-8 border-l-4 border-emerald-500 glow-green relative overflow-hidden">
+                <div class="absolute top-4 right-4 bg-emerald-500/10 text-emerald-400 text-xs font-mono px-2 py-1 rounded flex items-center gap-2">
+                    <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    STREAMING
+                </div>
+                <h4 class="text-xl font-bold mb-2">Project 02: Volatility Spectrum</h4>
+                <p class="text-zinc-500 text-sm mb-6">Multi-asset EMA(9/21/50) crossover & ATR dynamic risk mapping.</p>
+                
+                <div class="space-y-4 font-mono text-sm">
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-500">Assets Tracked</span>
+                        <span class="text-white">6 Indices (10v to 100v)</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-500">Timeframe</span>
+                        <span class="text-white">1-Minute Aggregation</span>
+                    </div>
+                    <div class="flex justify-between border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-500">Risk Model</span>
+                        <span class="text-emerald-400">ATR(14) x 2.0 SL</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Status</span>
+                        <span class="text-emerald-400 font-bold">Gathering Alpha</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- The Manifesto -->
+    <section id="manifesto" class="py-20 px-6 max-w-4xl mx-auto text-center">
+        <h2 class="text-sm font-mono text-blue-500 uppercase tracking-widest mb-2">// The Manifesto</h2>
+        <h3 class="text-3xl md:text-4xl font-bold mb-12">Retail traders gamble.<br>Quants build casinos.</h3>
+        
+        <div class="grid md:grid-cols-3 gap-8 text-left">
+            <div class="glass p-6 rounded-lg">
+                <div class="text-blue-500 text-2xl mb-4">01</div>
+                <h4 class="font-bold text-lg mb-2">Zero Hype</h4>
+                <p class="text-zinc-400 text-sm leading-relaxed">We do not sell indicators. We do not promise martingale recoveries. We publish raw, unfiltered tick data.</p>
+            </div>
+            <div class="glass p-6 rounded-lg">
+                <div class="text-blue-500 text-2xl mb-4">02</div>
+                <h4 class="font-bold text-lg mb-2">Cloud Native</h4>
+                <p class="text-zinc-400 text-sm leading-relaxed">Our algorithms run on distributed cloud architecture, executing with zero latency and zero emotional interference.</p>
+            </div>
+            <div class="glass p-6 rounded-lg">
+                <div class="text-blue-500 text-2xl mb-4">03</div>
+                <h4 class="font-bold text-lg mb-2">Statistical Proof</h4>
+                <p class="text-zinc-400 text-sm leading-relaxed">A strategy is not real until it survives 10,000 trades. We wait for the math to speak before we risk a single dollar.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section id="access" class="py-20 px-6 max-w-4xl mx-auto text-center">
+        <div class="glass rounded-2xl p-12 border border-emerald-500/20 glow-green">
+            <h3 class="text-2xl md:text-3xl font-bold mb-4">Join the Syndicate.</h3>
+            <p class="text-zinc-400 mb-8 max-w-xl mx-auto">Get access to our raw telemetry data, research papers, and the eventual deployment of our verified edge.</p>
+            <a href="#" class="inline-block bg-emerald-500 hover:bg-emerald-600 text-black font-bold px-8 py-4 rounded-md transition text-lg">Enter the Telegram Lab</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-900 py-8 text-center text-zinc-600 text-sm font-mono">
+        <p>&copy; 2026 SyntheticPulse Research. All data is for educational purposes.</p>
+    </footer>
+
+</body>
+</html>
