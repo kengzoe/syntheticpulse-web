@@ -3,37 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SyntheticPulse | Algorithmic Volatility Engine</title>
+    <title>SyntheticPulse | The Algorithmic Edge</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;600;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
                         mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
                     },
                     colors: {
-                        brand: {
-                            bg: '#0A0A0B',
-                            card: '#111113',
-                            border: '#27272A',
-                            accent: '#10B981', // Emerald
-                            blue: '#3B82F6',
-                            text: '#E4E4E7',
-                            muted: '#A1A1AA'
+                        void: '#050505',
+                        panel: '#0a0a0a',
+                        neon: {
+                            green: '#00ff9d',
+                            blue: '#00d2ff',
+                            purple: '#bd00ff'
                         }
                     },
                     animation: {
-                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scroll': 'scroll 40s linear infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
                     },
                     keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0)' },
-                            '50%': { transform: 'translateY(-10px)' },
+                        scroll: {
+                            '0%': { transform: 'translateX(0)' },
+                            '100%': { transform: 'translateX(-50%)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px #00ff9d, 0 0 10px #00ff9d' },
+                            '100%': { boxShadow: '0 0 10px #00ff9d, 0 0 20px #00ff9d, 0 0 30px #00ff9d' },
                         }
                     }
                 }
@@ -41,228 +44,221 @@
         }
     </script>
     <style>
-        body { background-color: #0A0A0B; color: #E4E4E7; }
-        .glass {
-            background: rgba(17, 17, 19, 0.7);
+        body {
+            background-color: #050505;
+            color: #e5e5e5;
+            background-image: 
+                linear-gradient(rgba(0, 255, 157, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 157, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        .glass-panel {
+            background: rgba(10, 10, 10, 0.7);
             backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
         }
-        .glow-green { box-shadow: 0 0 20px rgba(16, 185, 129, 0.15); }
-        .glow-blue { box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
-        .text-gradient {
-            background: linear-gradient(to right, #10B981, #3B82F6);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 255, 157, 0.5);
         }
-        .grid-bg {
-            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                              linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 40px 40px;
+        .gradient-border {
+            position: relative;
+            background: #0a0a0a;
+            border-radius: 12px;
         }
-        .ticker-scroll {
-            animation: scroll 30s linear infinite;
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: 12px;
+            padding: 1px;
+            background: linear-gradient(135deg, #00ff9d, #00d2ff, #bd00ff);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
         }
-        @keyframes scroll {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
+        .scan-line {
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff9d, transparent);
+            animation: scan 3s linear infinite;
+        }
+        @keyframes scan {
+            0% { transform: translateY(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
         }
     </style>
 </head>
-<body class="font-sans antialiased grid-bg min-h-screen">
+<body class="font-sans antialiased overflow-x-hidden">
+
+    <!-- Ambient Scan Line -->
+    <div class="scan-line pointer-events-none z-50"></div>
 
     <!-- Navigation -->
-    <nav class="fixed top-0 w-full z-50 glass border-b border-brand-border">
-        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-            <div class="flex items-center space-x-2">
-                <svg class="w-6 h-6 text-brand-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                <span class="font-bold text-lg tracking-tight">SyntheticPulse<span class="text-brand-accent">.</span></span>
+    <nav class="fixed top-0 w-full z-40 glass-panel border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></div>
+                <span class="font-mono font-bold text-sm tracking-widest text-white uppercase">SyntheticPulse<span class="text-neon-green">.</span>SYS</span>
             </div>
-            <div class="hidden md:flex space-x-8 text-sm text-brand-muted font-medium">
-                <a href="#engine" class="hover:text-white transition">The Engine</a>
-                <a href="#workflow" class="hover:text-white transition">Workflow</a>
-                <a href="#access" class="hover:text-white transition">Pricing</a>
+            <div class="hidden md:flex gap-8 font-mono text-xs text-zinc-400 uppercase tracking-widest">
+                <a href="#telemetry" class="hover:text-neon-green transition">Telemetry</a>
+                <a href="#engine" class="hover:text-neon-green transition">The Engine</a>
+                <a href="#syndicate" class="hover:text-neon-green transition">Syndicate</a>
             </div>
-            <a href="#access" class="bg-brand-accent hover:bg-emerald-600 text-black text-sm font-bold px-5 py-2.5 rounded-md transition shadow-lg shadow-emerald-500/20">Get Access</a>
+            <a href="#syndicate" class="px-4 py-2 bg-neon-green text-black font-mono font-bold text-xs rounded hover:bg-white transition uppercase tracking-widest">Access Terminal</a>
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <header class="pt-32 pb-20 px-6 max-w-6xl mx-auto text-center relative">
-        <div class="inline-flex items-center space-x-2 bg-brand-card border border-brand-border rounded-full px-4 py-1.5 mb-8">
-            <span class="flex h-2 w-2 relative">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-accent opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-accent"></span>
-            </span>
-            <span class="text-xs font-mono text-brand-muted uppercase tracking-widest">Cloud Nodes Active • 6 Markets Streaming</span>
+    <!-- Hero: The Terminal -->
+    <header class="relative min-h-screen flex flex-col justify-center items-center text-center px-6 pt-20">
+        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-neon-green/10 rounded-full blur-[100px] pointer-events-none"></div>
+        
+        <div class="relative z-10 max-w-4xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-neon-green/30 bg-neon-green/5 mb-8">
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green animate-pulse"></span>
+                <span class="font-mono text-xs text-neon-green uppercase tracking-widest">System Status: Hunting Alpha</span>
+            </div>
+
+            <h1 class="text-5xl md:text-7xl font-bold tracking-tighter mb-6 leading-[0.9]">
+                THE MARKET IS <span class="text-zinc-600">NOISE.</span><br>
+                <span class="text-neon-green neon-text">WE ARE THE SIGNAL.</span>
+            </h1>
+
+            <p class="text-lg md:text-xl text-zinc-400 max-w-2xl mx-auto mb-10 font-light leading-relaxed">
+                Stop gambling on random walks. SyntheticPulse is a cloud-native algorithmic engine designed to extract structural trends from Deriv's Volatility Indices with mathematical ruthlessness.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <a href="#syndicate" class="group relative px-8 py-4 bg-white text-black font-bold rounded overflow-hidden transition hover:scale-105">
+                    <span class="relative z-10">DEPLOY THE ENGINE</span>
+                </a>
+                <a href="#telemetry" class="px-8 py-4 border border-zinc-700 text-white font-bold rounded hover:border-neon-green hover:text-neon-green transition">
+                    VIEW LIVE DATA
+                </a>
+            </div>
         </div>
-        
-        <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-            Trade Volatility with<br><span class="text-gradient">Mathematical Precision.</span>
-        </h1>
-        
-        <p class="text-lg md:text-xl text-brand-muted max-w-2xl mx-auto mb-10 leading-relaxed">
-            SyntheticPulse is a cloud-native algorithmic engine designed to hunt structural trends across Deriv's Volatility Indices. No martingale. No gambling. Just pure, quantifiable execution.
-        </p>
-        
-        <div class="flex flex-col sm:flex-row justify-center gap-4">
-            <a href="#access" class="bg-brand-accent hover:bg-emerald-600 text-black font-bold px-8 py-4 rounded-md transition shadow-lg shadow-emerald-500/20 text-lg">Deploy the Engine</a>
-            <a href="#engine" class="bg-brand-card border border-brand-border text-white font-bold px-8 py-4 rounded-md hover:bg-zinc-800 transition">See How It Works</a>
+
+        <!-- Live Stats Bar -->
+        <div class="absolute bottom-0 w-full glass-panel border-t border-white/5 py-6">
+            <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+                <div>
+                    <div class="font-mono text-2xl text-neon-green neon-text">6</div>
+                    <div class="text-xs text-zinc-500 uppercase tracking-widest mt-1">Markets Scanned</div>
+                </div>
+                <div>
+                    <div class="font-mono text-2xl text-neon-blue">24/7</div>
+                    <div class="text-xs text-zinc-500 uppercase tracking-widest mt-1">Cloud Uptime</div>
+                </div>
+                <div>
+                    <div class="font-mono text-2xl text-white">ATR</div>
+                    <div class="text-xs text-zinc-500 uppercase tracking-widest mt-1">Dynamic Risk</div>
+                </div>
+                <div>
+                    <div class="font-mono text-2xl text-neon-purple">0.0s</div>
+                    <div class="text-xs text-zinc-500 uppercase tracking-widest mt-1">Execution Latency</div>
+                </div>
+            </div>
         </div>
     </header>
 
     <!-- Live Telemetry Ticker -->
-    <div class="w-full overflow-hidden border-y border-brand-border bg-brand-card/50 py-4 mb-20">
-        <div class="flex whitespace-nowrap ticker-scroll font-mono text-sm text-brand-muted">
-            <div class="flex space-x-12 px-6">
-                <span>📊 <span class="text-white">1HZ10V</span> Trend: <span class="text-brand-accent">BULLISH</span></span>
-                <span>📊 <span class="text-white">1HZ25V</span> ATR: <span class="text-brand-blue">0.42</span></span>
-                <span>📊 <span class="text-white">1HZ50V</span> Trend: <span class="text-zinc-500">RANGING</span></span>
-                <span>📊 <span class="text-white">1HZ75V</span> Trend: <span class="text-brand-accent">BULLISH</span></span>
-                <span>📊 <span class="text-white">1HZ90V</span> ATR: <span class="text-brand-blue">1.15</span></span>
-                <span>📊 <span class="text-white">1HZ100V</span> Trend: <span class="text-rose-500">BEARISH</span></span>
+    <section id="telemetry" class="py-12 border-y border-white/5 bg-black/50 overflow-hidden">
+        <div class="flex whitespace-nowrap animate-scroll font-mono text-sm text-zinc-400">
+            <!-- Duplicated for infinite scroll effect -->
+            <div class="flex gap-12 px-6">
+                <span>📊 <span class="text-neon-green">1HZ10V</span> BULLISH</span>
+                <span>📉 <span class="text-red-500">1HZ25V</span> BEARISH</span>
+                <span>📊 <span class="text-neon-green">1HZ50V</span> TRENDING</span>
+                <span>⚡ <span class="text-neon-blue">1HZ75V</span> HIGH VOL</span>
+                <span>📊 <span class="text-neon-green">1HZ90V</span> BULLISH</span>
+                <span>📉 <span class="text-red-500">1HZ100V</span> RANGING</span>
+                <span>🔒 <span class="text-zinc-600">RISK: 1.0%</span></span>
             </div>
-            <div class="flex space-x-12 px-6">
-                <span>📊 <span class="text-white">1HZ10V</span> Trend: <span class="text-brand-accent">BULLISH</span></span>
-                <span>📊 <span class="text-white">1HZ25V</span> ATR: <span class="text-brand-blue">0.42</span></span>
-                <span>📊 <span class="text-white">1HZ50V</span> Trend: <span class="text-zinc-500">RANGING</span></span>
-                <span>📊 <span class="text-white">1HZ75V</span> Trend: <span class="text-brand-accent">BULLISH</span></span>
-                <span>📊 <span class="text-white">1HZ90V</span> ATR: <span class="text-brand-blue">1.15</span></span>
-                <span>📊 <span class="text-white">1HZ100V</span> Trend: <span class="text-rose-500">BEARISH</span></span>
-            </div>
-        </div>
-    </div>
-
-    <!-- The Engine (Features) -->
-    <section id="engine" class="py-20 px-6 max-w-6xl mx-auto">
-        <div class="text-center mb-16">
-            <h2 class="text-sm font-mono text-brand-accent uppercase tracking-widest mb-2">The Architecture</h2>
-            <h3 class="text-3xl md:text-4xl font-bold">Built for the Synthetic Markets.</h3>
-        </div>
-
-        <div class="grid md:grid-cols-3 gap-8">
-            <div class="glass rounded-xl p-8 glow-green relative overflow-hidden group hover:border-brand-accent/50 transition">
-                <div class="text-brand-accent text-3xl mb-4">⚡</div>
-                <h4 class="text-xl font-bold mb-3">Multi-Market Spectrum</h4>
-                <p class="text-brand-muted text-sm leading-relaxed">The engine simultaneously aggregates 1-second ticks into 1-minute candles across Vol 10, 25, 50, 75, 90, and 100. It hunts for structural edges wherever they appear.</p>
-            </div>
-
-            <div class="glass rounded-xl p-8 glow-blue relative overflow-hidden group hover:border-brand-blue/50 transition">
-                <div class="text-brand-blue text-3xl mb-4">🛡️</div>
-                <h4 class="text-xl font-bold mb-3">Dynamic ATR Risk</h4>
-                <p class="text-brand-muted text-sm leading-relaxed">Volatility shifts in real-time. Our engine calculates the Average True Range (ATR) every 14 minutes, dynamically widening stops during spikes and tightening them during grinds.</p>
-            </div>
-
-            <div class="glass rounded-xl p-8 relative overflow-hidden group hover:border-white/20 transition border border-brand-border">
-                <div class="text-white text-3xl mb-4">☁️</div>
-                <h4 class="text-xl font-bold mb-3">Cloud-Native Execution</h4>
-                <p class="text-brand-muted text-sm leading-relaxed">No latency. No emotional interference. The algorithm runs on distributed cloud architecture, executing entries and exits with mathematical discipline 24/7.</p>
+            <div class="flex gap-12 px-6">
+                <span>📊 <span class="text-neon-green">1HZ10V</span> BULLISH</span>
+                <span>📉 <span class="text-red-500">1HZ25V</span> BEARISH</span>
+                <span>📊 <span class="text-neon-green">1HZ50V</span> TRENDING</span>
+                <span>⚡ <span class="text-neon-blue">1HZ75V</span> HIGH VOL</span>
+                <span>📊 <span class="text-neon-green">1HZ90V</span> BULLISH</span>
+                <span>📉 <span class="text-red-500">1HZ100V</span> RANGING</span>
+                <span>🔒 <span class="text-zinc-600">RISK: 1.0%</span></span>
             </div>
         </div>
     </section>
 
-    <!-- The Workflow -->
-    <section id="workflow" class="py-20 px-6 max-w-5xl mx-auto">
-        <div class="text-center mb-16">
-            <h2 class="text-sm font-mono text-brand-blue uppercase tracking-widest mb-2">The Workflow</h2>
-            <h3 class="text-3xl md:text-4xl font-bold">From Sign-Up to Execution.</h3>
+    <!-- The Engine -->
+    <section id="engine" class="py-24 px-6 max-w-7xl mx-auto">
+        <div class="text-center mb-20">
+            <h2 class="font-mono text-neon-green text-sm uppercase tracking-widest mb-4">// Architecture</h2>
+            <h3 class="text-4xl md:text-5xl font-bold tracking-tight">Engineered for <span class="text-zinc-500">Volatility.</span></h3>
         </div>
 
-        <div class="space-y-12">
-            <div class="flex flex-col md:flex-row items-start gap-6">
-                <div class="flex-shrink-0 w-12 h-12 rounded-full bg-brand-accent/10 text-brand-accent font-bold flex items-center justify-center text-xl border border-brand-accent/20">01</div>
-                <div>
-                    <h4 class="text-xl font-bold mb-2">Connect Your Workspace</h4>
-                    <p class="text-brand-muted leading-relaxed">Securely link your Deriv API token to the SyntheticPulse dashboard. Your credentials are encrypted, and the bot only requests permissions for market data and trade execution.</p>
-                </div>
+        <div class="grid md:grid-cols-3 gap-6">
+            <!-- Card 1 -->
+            <div class="gradient-border p-8 hover:transform hover:-translate-y-2 transition duration-300">
+                <div class="text-3xl mb-4">🧠</div>
+                <h4 class="text-xl font-bold mb-3 text-white">Multi-Spectrum Vision</h4>
+                <p class="text-zinc-400 text-sm leading-relaxed">Simultaneously aggregates 1-second ticks across Vol 10, 25, 50, 75, 90, and 100. We hunt where the liquidity flows.</p>
             </div>
-
-            <div class="flex flex-col md:flex-row items-start gap-6">
-                <div class="flex-shrink-0 w-12 h-12 rounded-full bg-brand-blue/10 text-brand-blue font-bold flex items-center justify-center text-xl border border-brand-blue/20">02</div>
-                <div>
-                    <h4 class="text-xl font-bold mb-2">Deploy the Engine</h4>
-                    <p class="text-brand-muted leading-relaxed">Select your preferred Volatility Index and risk parameters. The cloud engine instantly begins streaming live ticks, calculating EMAs, and waiting for the optimal structural crossover.</p>
-                </div>
+            <!-- Card 2 -->
+            <div class="gradient-border p-8 hover:transform hover:-translate-y-2 transition duration-300">
+                <div class="text-3xl mb-4">🛡️</div>
+                <h4 class="text-xl font-bold mb-3 text-white">Dynamic ATR Shield</h4>
+                <p class="text-zinc-400 text-sm leading-relaxed">Volatility shifts in real-time. Our engine widens stops during spikes and tightens them during grinds. No fixed lot sizes. No blown accounts.</p>
             </div>
-
-            <div class="flex flex-col md:flex-row items-start gap-6">
-                <div class="flex-shrink-0 w-12 h-12 rounded-full bg-white/5 text-white font-bold flex items-center justify-center text-xl border border-white/10">03</div>
-                <div>
-                    <h4 class="text-xl font-bold mb-2">Scale with Discipline</h4>
-                    <p class="text-brand-muted leading-relaxed">Monitor your live telemetry from your phone or desktop. The engine handles the entries, the ATR-based stop losses, and the take profits. You handle the capital allocation.</p>
-                </div>
+            <!-- Card 3 -->
+            <div class="gradient-border p-8 hover:transform hover:-translate-y-2 transition duration-300">
+                <div class="text-3xl mb-4">☁️</div>
+                <h4 class="text-xl font-bold mb-3 text-white">Zero-Latency Execution</h4>
+                <p class="text-zinc-400 text-sm leading-relaxed">Hosted on distributed cloud nodes. The algorithm executes entries and exits with mathematical discipline, 24/7, while you sleep.</p>
             </div>
         </div>
     </section>
 
-    <!-- Pricing / Access -->
-    <section id="access" class="py-20 px-6 max-w-5xl mx-auto">
-        <div class="text-center mb-16">
-            <h2 class="text-sm font-mono text-brand-accent uppercase tracking-widest mb-2">Access the Syndicate</h2>
-            <h3 class="text-3xl md:text-4xl font-bold">Stop Guessing. Start Engineering.</h3>
-            <p class="text-brand-muted mt-4 max-w-2xl mx-auto">Choose the level of access that fits your trading infrastructure.</p>
+    <!-- The Syndicate (Pricing) -->
+    <section id="syndicate" class="py-24 px-6 bg-black border-t border-white/5">
+        <div class="max-w-4xl mx-auto text-center mb-16">
+            <h2 class="font-mono text-neon-green text-sm uppercase tracking-widest mb-4">// Access</h2>
+            <h3 class="text-4xl md:text-5xl font-bold tracking-tight mb-6">Join the Syndicate.</h3>
+            <p class="text-zinc-400 text-lg">We are not a signal group. We are an infrastructure provider. Choose your level of access.</p>
         </div>
 
-        <div class="grid md:grid-cols-2 gap-8">
-            <!-- Tier 1: The Quant -->
-            <div class="glass rounded-2xl p-8 border border-brand-border relative flex flex-col">
-                <h4 class="text-xl font-bold mb-2">The Quant</h4>
-                <p class="text-brand-muted text-sm mb-6">Full access to the cloud engine and live telemetry.</p>
-                <div class="mb-8">
-                    <span class="text-4xl font-bold">$49</span>
-                    <span class="text-brand-muted">/ month</span>
-                </div>
-                <ul class="space-y-4 text-sm text-brand-text mb-8 flex-grow">
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Live Cloud Bot Execution</li>
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Real-Time Telemetry Dashboard</li>
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Dynamic ATR Position Sizer</li>
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Private Syndicate Access</li>
+        <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            <!-- Tier 1 -->
+            <div class="glass-panel p-10 rounded-2xl relative flex flex-col">
+                <h4 class="font-mono text-neon-blue text-sm uppercase tracking-widest mb-2">Operator</h4>
+                <div class="text-4xl font-bold mb-6">$49<span class="text-zinc-500 text-lg font-normal">/mo</span></div>
+                <ul class="space-y-4 text-sm text-zinc-300 mb-8 flex-grow">
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> Live Cloud Bot Execution</li>
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> Real-Time Telemetry Dashboard</li>
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> Private Discord Syndicate</li>
                 </ul>
-                <a href="#" class="block text-center bg-white text-black font-bold py-3 rounded-md hover:bg-zinc-200 transition">Unlock Monthly</a>
+                <a href="#" class="block text-center py-4 border border-zinc-700 rounded font-bold hover:bg-white hover:text-black transition">INITIATE TRANSFER</a>
             </div>
 
-            <!-- Tier 2: The Institution -->
-            <div class="glass rounded-2xl p-8 border border-brand-accent/50 glow-green relative flex flex-col">
-                <div class="absolute top-4 right-4 bg-brand-accent/10 text-brand-accent text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">Best Value</div>
-                <h4 class="text-xl font-bold mb-2">The Institution</h4>
-                <p class="text-brand-muted text-sm mb-6">Lifetime infrastructure and priority API routing.</p>
-                <div class="mb-8">
-                    <span class="text-4xl font-bold">$399</span>
-                    <span class="text-brand-muted">/ lifetime</span>
-                </div>
-                <ul class="space-y-4 text-sm text-brand-text mb-8 flex-grow">
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Everything in The Quant</li>
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Lifetime Algorithm Updates</li>
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> Priority Cloud Node Routing</li>
-                    <li class="flex items-center gap-3"><span class="text-brand-accent">✓</span> 1-on-1 Workflow Setup</li>
+            <!-- Tier 2 -->
+            <div class="glass-panel p-10 rounded-2xl relative flex flex-col border border-neon-green/30 animate-glow">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-neon-green text-black text-xs font-mono font-bold px-3 py-1 rounded uppercase tracking-widest">Recommended</div>
+                <h4 class="font-mono text-neon-green text-sm uppercase tracking-widest mb-2">Institution</h4>
+                <div class="text-4xl font-bold mb-6">$399<span class="text-zinc-500 text-lg font-normal">/lifetime</span></div>
+                <ul class="space-y-4 text-sm text-zinc-300 mb-8 flex-grow">
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> Everything in Operator</li>
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> Lifetime Algorithm Updates</li>
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> Priority Node Routing</li>
+                    <li class="flex items-center gap-3"><span class="text-neon-green">✓</span> 1-on-1 Workflow Setup</li>
                 </ul>
-                <a href="#" class="block text-center bg-brand-accent text-black font-bold py-3 rounded-md hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20">Secure Lifetime Access</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="py-20 px-6 max-w-3xl mx-auto">
-        <h3 class="text-2xl font-bold mb-10 text-center">Frequently Asked Questions</h3>
-        <div class="space-y-6">
-            <div class="glass rounded-lg p-6">
-                <h4 class="font-bold mb-2">Do I need to know how to code?</h4>
-                <p class="text-brand-muted text-sm leading-relaxed">No. The SyntheticPulse engine is entirely cloud-native. You simply connect your Deriv API token via our secure dashboard, and the algorithm handles the execution, risk management, and telemetry.</p>
-            </div>
-            <div class="glass rounded-lg p-6">
-                <h4 class="font-bold mb-2">Is this a signal group?</h4>
-                <p class="text-brand-muted text-sm leading-relaxed">No. Signals are delayed and emotional. SyntheticPulse is an automated infrastructure. The bot executes trades directly on your account based on mathematical crossovers and dynamic ATR thresholds in real-time.</p>
-            </div>
-            <div class="glass rounded-lg p-6">
-                <h4 class="font-bold mb-2">Can I test this on a Demo account?</h4>
-                <p class="text-brand-muted text-sm leading-relaxed">Absolutely. We strongly encourage all clients to deploy the engine on a Deriv Demo environment first. Watch the telemetry, verify the ATR logic, and only scale to real capital when you trust the workflow.</p>
+                <a href="#" class="block text-center py-4 bg-neon-green text-black rounded font-bold hover:bg-white transition">SECURE LIFETIME ACCESS</a>
             </div>
         </div>
     </section>
 
     <!-- Footer -->
-    <footer class="border-t border-brand-border py-12 text-center text-brand-muted text-sm">
-        <p>&copy; 2026 SyntheticPulse. Independent Algorithmic Infrastructure.</p>
-        <p class="mt-2 text-xs">Trading synthetic indices involves risk. Past telemetry does not guarantee future performance.</p>
+    <footer class="py-12 text-center text-zinc-600 text-xs font-mono border-t border-white/5">
+        <p>&copy; 2026 SYNTHETICPULSE SYSTEMS. INDEPENDENT ALGORITHMIC RESEARCH.</p>
+        <p class="mt-2">TRADING SYNTHETIC INDICES INVOLVES RISK. PAST TELEMETRY DOES NOT GUARANTEE FUTURE PERFORMANCE.</p>
     </footer>
 
 </body>
