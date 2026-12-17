@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SyntheticPulse — Linking…</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050B0A'/%3E%3Cpath d='M4 16h6l3-8 4 16 3-11 2 3h6' fill='none' stroke='%2300FF9D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050B0A;--panel:#0D1B18;--line:rgba(0,255,157,.15);--ink:#E8F6EF;--muted:#7FA396;--dim:#4A6B5E;--green:#00FF9D;--red:#FF3B5C;--amber:#FFB020}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'JetBrains Mono',monospace;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+background-image:linear-gradient(rgba(0,255,157,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,157,.04) 1px,transparent 1px);background-size:52px 52px}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:34px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;margin-bottom:26px}
+.brand b{color:var(--green)}
+.spin{width:34px;height:34px;border:3px solid rgba(0,255,157,.15);border-top-color:var(--green);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:20px}
+@keyframes sp{to{transform:rotate(360deg)}}
+h1{font-family:'Space Grotesk',sans-serif;font-size:20px;margin-bottom:10px}
+#cb-detail{font-size:11px;color:var(--muted);line-height:1.8;word-break:break-word}
+.err{color:var(--red)} .ok{color:var(--green)}
+#cb-retry{display:none;margin-top:22px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.14em;color:#04110C;background:var(--green);border-radius:9px;padding:13px;text-decoration:none}
+.note{margin-top:18px;font-size:9.5px;color:var(--dim);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">SYNTHETIC<b>PULSE</b> · SECURE LINK</div>
+  <div class="spin" id="cb-spin"></div>
+  <h1 id="cb-status">LINKING YOUR ACCOUNT…</h1>
+  <p id="cb-detail">Verifying security state…</p>
+  <a id="cb-retry" href="dashboard.html">OPEN DASHBOARD →</a>
+  <p class="note">First request after idle can take ~50s while the auth node wakes. Your Deriv password never touches SyntheticPulse.</p>
+</div>
+<script>
+(function(){
+"use strict";
+var AUTH_BASE = "https://sp-auth-j9d7.onrender.com"; /* CONFIG: change ONLY if your Render URL differs */
+var statusEl=document.getElementById("cb-status"), detailEl=document.getElementById("cb-detail"),
+    retryEl=document.getElementById("cb-retry"), spinEl=document.getElementById("cb-spin");
+function fail(title, msg){
+  spinEl.style.display="none"; statusEl.textContent=title; statusEl.classList.add("err");
+  detailEl.textContent=msg; retryEl.style.display="block"; retryEl.textContent="BACK TO DASHBOARD →";
+}
+function ok(title, msg){
+  spinEl.style.display="none"; statusEl.textContent=title; statusEl.classList.add("ok"); detailEl.textContent=msg;
+}
+var q=new URLSearchParams(location.search);
+var err=q.get("error");
+if(err){ fail("LINK CANCELLED", q.get("error_description")||err); return; }
+var code=q.get("code"), state=q.get("state");
+var savedState=sessionStorage.getItem("sp_oauth_state");
+var verifier=sessionStorage.getItem("sp_pkce_verifier");
+if(!code||!state||!savedState||state!==savedState||!verifier){
+  fail("SECURITY CHECK FAILED","State mismatch or expired link attempt. Start the connection again from the dashboard."); return;
+}
+detailEl.textContent="Exchanging authorization code on the secure node…";
+fetch(AUTH_BASE+"/auth/exchange",{
+  method:"POST", headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({code:code, code_verifier:verifier})
+}).then(function(r){ return r.json().then(function(d){ return {s:r.status,d:d}; }); })
+.then(function(res){
+  sessionStorage.removeItem("sp_oauth_state"); sessionStorage.removeItem("sp_pkce_verifier");
+  if(res.s===200 && res.d.session){
+    localStorage.setItem("sp_session", res.d.session);
+    localStorage.setItem("sp_session_exp", res.d.expires_at||"");
+    ok("LINKED ✓","Opening your cockpit…");
+    setTimeout(function(){ location.replace("dashboard.html"); }, 700);
+  } else {
+    fail("LINK FAILED", (res.d&&(res.d.detail||res.d.error))||("HTTP "+res.s));
+  }
+})
+.catch(function(){
+  fail("NODE UNREACHABLE","The auth node may be waking from sleep (~50s on free tier). Wait a moment, then retry from the dashboard.");
+});
+})();
+</script>
+</body>
+</html>
