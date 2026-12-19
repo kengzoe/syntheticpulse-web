@@ -1002,6 +1002,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
           <p class="as-note mut" id="pass-note">Minimum 8 characters. We never see your Deriv password — this is just your SyntheticPulse login.</p>
         </form>
       </div>
+      <div class="as-pane" id="pane-reset">
+          <div class="as-field"><label for="reset-pass">New password</label><input id="reset-pass" type="password" placeholder="••••••••" minlength="8"></div>
+          <div class="as-field"><label for="reset-pass2">Confirm password</label><input id="reset-pass2" type="password" placeholder="••••••••" minlength="8"></div>
+          <button type="button" class="as-submit" id="reset-submit">Update password →</button>
+          <p class="as-note mut" id="reset-note"></p>
+      </div>
       <div class="as-pane" id="pane-oauth">
         <div class="oauth-row">
           <button class="oauth-btn" id="oauth-google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.6h3.4c-.5 1.6-1.9 2.8-3.9 2.8-2.4 0-4.3-1.9-4.3-4.3s1.9-4.3 4.3-4.3c1.1 0 2 .4 2.7 1l2.6-2.6C15.3 4.6 13.8 4 12 4 7.6 4 4 7.6 4 12s3.6 8 8 8c4.6 0 7.6-3.2 7.6-7.8 0-.5 0-1-.1-1.4H12z"/></svg>Continue with Google</button>
@@ -1156,6 +1162,7 @@ function hookAuth(){
   sp.auth.onAuthStateChange(function(event, session){
     if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"){ refreshAuthUI(); }
     if(event==="SIGNED_IN"){ closeAuth(); toast("Signed in · welcome"); }
+    if(event === "PASSWORD_RECOVERY") { openAuth("reset"); }
   });
 }
 function initSupabase(){
@@ -1311,6 +1318,16 @@ $("#menu-signout").addEventListener("click", async function(){ navMenu.classList
 /* ═══════════ AUTH SHEET ═══════════ */
 var authSheet = $("#auth-sheet");
 function openAuth(tab){
+  if(tab === "reset") {
+    $$(".as-tab").forEach(function(b){ b.style.display="none"; });
+    $$(".as-pane").forEach(function(p){ p.classList.remove("active"); });
+    var pr=document.getElementById("pane-reset"); if(pr) pr.classList.add("active");
+    $("#as-title").textContent = "Set new password";
+    $("#as-sub").textContent = "Enter your new credentials below.";
+    authSheet.classList.add("open");
+    document.body.style.overflow="hidden";
+    return;
+  }
   if(!SP_READY){ authSheet.classList.add("open"); document.body.style.overflow="hidden"; showSetup(); return; }
   authSheet.classList.add("open"); document.body.style.overflow="hidden";
   setAuthTab(tab||"pass");
@@ -1372,6 +1389,21 @@ $("#pass-form").addEventListener("submit", async function(e){
     }
   }catch(err){ note.className="as-note err"; note.textContent = err.message || "Auth failed."; Sound.loss(); }
   finally{ $("#pass-submit").disabled = false; }
+});
+$("#reset-submit").addEventListener("click", async function(){
+  var p1 = $("#reset-pass").value;
+  var p2 = $("#reset-pass2").value;
+  var note = $("#reset-note");
+  if(p1.length < 8){ note.className="as-note err"; note.textContent="Minimum 8 characters."; return; }
+  if(p1 !== p2){ note.className="as-note err"; note.textContent="Passwords do not match."; return; }
+  try{
+    var res = await sp.auth.updateUser({ password: p1 });
+    if(res.error) throw res.error;
+    note.className="as-note ok"; note.textContent="Password updated. Signing you in...";
+    setTimeout(closeAuth, 1500);
+  }catch(e){
+    note.className="as-note err"; note.textContent = e.message || "Update failed.";
+  }
 });
 $("#oauth-google").addEventListener("click", function(){ sp.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: location.origin } }); });
 $("#oauth-github").addEventListener("click", function(){ sp.auth.signInWithOAuth({ provider:"github", options:{ redirectTo: location.origin } }); });
