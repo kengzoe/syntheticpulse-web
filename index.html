@@ -301,7 +301,7 @@ footer{border-top:1px solid var(--line);background:rgba(0,0,0,.35);padding:52px 
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:18px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
 .tile-l{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim);margin-bottom:6px;text-transform:uppercase}
-.tile-v{font-family:var(--mono);font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile-v{font-family:var(--mono);font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .up{color:var(--green)}.down{color:var(--red)}
 .pos-strip{font-family:var(--mono);font-size:11px;border:1px dashed var(--line);border-radius:10px;padding:12px 14px;color:var(--muted);display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:18px}
 .pos-strip.open-pos{border-style:solid;border-color:rgba(45,156,219,.4);color:var(--ink);background:rgba(45,156,219,.04)}
@@ -661,9 +661,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="tile"><div class="tile-l">Last</div><div class="tile-v" id="stat-last">—</div></div>
         <div class="tile"><div class="tile-l">Trend</div><div class="tile-v" id="stat-trend">—</div></div>
         <div class="tile"><div class="tile-l">ATR(14)</div><div class="tile-v" id="stat-atr">—</div></div>
-        <div class="tile"><div class="tile-l">Candles</div><div class="tile-v" id="stat-candles">—</div></div>
-        <div class="tile"><div class="tile-l">EMA 9 / 21</div><div class="tile-v" id="stat-emas">—</div></div>
-        <div class="tile"><div class="tile-l">Uptime</div><div class="tile-v" id="stat-uptime">—</div></div>
       </div>
       <div class="pos-strip rv d2" id="pos-strip">FLAT · awaiting EMA-9 × EMA-21 crossover in the direction of EMA-50</div>
 
@@ -1089,6 +1086,8 @@ var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAl
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 function fmt(n,d){ if(n==null||isNaN(n)) return "—"; d=(d==null?2:d); return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtSmart(n){ if(n==null||isNaN(n)) return "—"; var a=Math.abs(n); var d=a>=100000?0:(a>=10000?1:2); return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function setTile(id, txt){ var el=document.getElementById(id); if(!el) return; el.textContent=txt; el.style.fontSize=(txt.length>11)?"15px":(txt.length>9)?"17px":"21px"; }
 function money(n){ return (n<0?"−":"+")+"$"+fmt(Math.abs(n)); }
 function pad2(n){ return String(n).padStart(2,"0"); }
 function hms(sec){ sec=Math.floor(sec); return pad2(Math.floor(sec/3600))+":"+pad2(Math.floor(sec/60)%60)+":"+pad2(sec%60); }
@@ -1522,15 +1521,12 @@ function renderStats(){
   setT("chart-sym", activeMarket);
   setH("chart-title", "<b>"+activeMarket+"</b> · "+(MARKET_LABELS[activeMarket]||""));
   setT("chart-meta", "candles: "+md.candles.length+" · last: "+fmt(md.last,2));
-  setT("stat-last", fmt(md.last,2));
+  setTile("stat-last", fmtSmart(md.last));
   var e9=md.ema9,e21=md.ema21,e50=md.ema50,trend="—";
   if(e9!=null&&e21!=null){ if(e9>e21&&md.last>(e50||-Infinity))trend="▲ BULLISH"; else if(e9<e21&&md.last<(e50||Infinity))trend="▼ BEARISH"; else trend="◆ RANGING"; }
-  setT("stat-trend", trend);
+  setTile("stat-trend", trend);
   var st=document.getElementById("stat-trend"); if(st) st.className="tile-v "+(trend.indexOf("BULL")>=0?"up":(trend.indexOf("BEAR")>=0?"down":""));
-  setT("stat-atr", md.atr!=null?fmt(md.atr,3):"—");
-  setT("stat-candles", String(md.candles.length));
-  setT("stat-emas", (e9!=null?fmt(e9,2):"—")+" / "+(e21!=null?fmt(e21,2):"—"));
-  setT("stat-uptime", hms(latestEngineData.uptime_sec||0));
+  setTile("stat-atr", md.atr!=null?fmt(md.atr,3):"—");
   var pill=document.getElementById("engine-status"), lab=document.getElementById("engine-label");
   if(pill&&lab){ if(latestEngineData.running){ pill.className="engine-pill run"; lab.textContent="Engine running"; } else { pill.className="engine-pill halt"; lab.textContent="Engine halted"; } }
   var strip=document.getElementById("pos-strip"), open=null;
