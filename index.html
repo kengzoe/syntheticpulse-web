@@ -1315,7 +1315,7 @@ function setAuthTab(tab){
   $$(".as-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===tab); });
   $("#pane-pass").classList.toggle("active", tab==="pass");
   $("#pane-oauth").classList.toggle("active", tab==="oauth");
-  if(tab==="magic"){ $("#as-title").textContent="Enter the desk"; $("#as-sub").textContent="No password required — we'll email you a magic link."; }
+  if(tab==="magic"){ $("#as-title").textContent="Sign In"; }
   else if(tab==="pass"){ $("#as-title").textContent="Use a password"; $("#as-sub").textContent="Email + password, if you prefer to keep one."; }
   else { $("#as-title").textContent="One-tap access"; $("#as-sub").textContent="Continue with Google or GitHub."; }
 }
