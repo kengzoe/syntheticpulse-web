@@ -907,6 +907,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <p class="as-note mut" style="text-align:center">One-tap uses the providers enabled in your Supabase dashboard.</p>
       </div>
     </div>
+    <div class="as-pane" id="pane-setup">
+        <div class="as-field"><label for="sb-url">Supabase Project URL</label><input id="sb-url" type="url" placeholder="https://xxxx.supabase.co"></div>
+        <div class="as-field"><label for="sb-anon">Supabase anon public key</label><input id="sb-anon" type="text" placeholder="eyJhbGciOi…"></div>
+        <button class="as-submit" id="sb-save">Save &amp; enable accounts →</button>
+        <p class="as-note mut" id="sb-note">Find both in Supabase → Settings → API. The anon key is public-safe; row-level security protects your data. Stored only in this browser.</p>
+    </div>
     <p class="as-foot">By continuing you agree this is <b>algorithmic execution software, not financial advice</b>, and that trading synthetic indices carries significant risk of loss.</p>
   </div>
 </div>
@@ -980,8 +986,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 var PAYMENT_LINK   = "https://gumroad.com/l/syntheticpulse";
 var AUTH_BASE      = "https://sp-auth.onrender.com";
 var ENGINE_BASE    = "https://sp-engine.onrender.com";
-var SUPABASE_URL   = "";   // ← your Supabase project URL
-var SUPABASE_ANON  = "";   // ← your Supabase anon public key
+var SUPABASE_URL   = "";
+var SUPABASE_ANON  = "";
+try{ SUPABASE_URL = localStorage.getItem("sp_sb_url")||""; SUPABASE_ANON = localStorage.getItem("sp_sb_anon")||""; }catch(e){}
 var USDT_ADDR      = "TFEYT12uggMhmhncqFSc8SAFzpdz6YfS2j";
 var USDT_NETWORK   = "TRC20";
 var CLIENT_ID      = "35g3igfmFoFYpwLXcjbGN";
@@ -1037,14 +1044,25 @@ function toast(msg, act){
 }
 
 /* ═══════════ SUPABASE INIT (guarded) ═══════════ */
-var sp = null, SP_READY = false;
+var sp = null, SP_READY = false, authHooked = false;
 var SP = { uid:null, email:"", name:"", tier:"guest", links:[], primary:null, member:null, trades:[] };
-try {
-  if (window.supabase && SUPABASE_URL && SUPABASE_ANON) {
-    sp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
-    SP_READY = true;
-  }
-} catch(e){ showErr("Supabase init failed: " + e.message); }
+function hookAuth(){
+  if(authHooked || !sp) return; authHooked = true;
+  sp.auth.onAuthStateChange(function(event, session){
+    if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"){ refreshAuthUI(); }
+    if(event==="SIGNED_IN"){ closeAuth(); toast("Signed in · welcome"); }
+  });
+}
+function initSupabase(){
+  sp=null; SP_READY=false;
+  try{
+    if(window.supabase && SUPABASE_URL && SUPABASE_ANON){
+      sp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+      SP_READY=true; hookAuth();
+    }
+  }catch(e){ showErr("Supabase init failed: "+e.message); }
+}
+initSupabase();
 
 /* ═══════════ ROUTER ═══════════ */
 var VIEWS  = ["home","cockpit","pricing","account","academy"];
@@ -1084,6 +1102,29 @@ function openAuth(tab){
   Sound.click();
 }
 function closeAuth(){ authSheet.classList.remove("open"); document.body.style.overflow=""; }
+function showSetup(){
+  var ps=document.getElementById("pane-setup"); if(!ps) return;
+  $$(".as-tab").forEach(function(b){ b.style.display="none"; });
+  $$(".as-pane").forEach(function(p){ p.classList.remove("active"); });
+  ps.classList.add("active");
+  $("#as-title").textContent="Connect your project";
+  $("#as-sub").textContent="Paste your Supabase URL + anon key to enable accounts & private cockpit.";
+  var u=document.getElementById("sb-url"), a=document.getElementById("sb-anon");
+  if(u) u.value=SUPABASE_URL; if(a) a.value=SUPABASE_ANON;
+}
+(function(){
+  var btn=document.getElementById("sb-save"); if(!btn) return;
+  btn.addEventListener("click", function(){
+    var u=((document.getElementById("sb-url")||{}).value||"").trim().replace(/\/+$/,"");
+    var a=((document.getElementById("sb-anon")||{}).value||"").trim();
+    var note=document.getElementById("sb-note");
+    if(!/^https:\/\/.+\.supabase\.co$/.test(u) || a.length<20){ if(note){note.className="as-note err"; note.textContent="Enter a valid project URL and anon key.";} return; }
+    try{ localStorage.setItem("sp_sb_url",u); localStorage.setItem("sp_sb_anon",a); }catch(e){}
+    SUPABASE_URL=u; SUPABASE_ANON=a; initSupabase();
+    if(SP_READY){ if(note){note.className="as-note ok"; note.textContent="Connected. Choose a sign-in method.";} $$(".as-tab").forEach(function(b){ b.style.display=""; }); setAuthTab("magic"); refreshAuthUI(); Sound.win(); }
+    else if(note){ note.className="as-note err"; note.textContent="Could not initialise Supabase — check the values."; }
+  });
+})();
 $("#auth-close").addEventListener("click", closeAuth);
 $("#auth-scrim").addEventListener("click", closeAuth);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape"&&authSheet.classList.contains("open")) closeAuth(); });
@@ -1155,7 +1196,7 @@ $("#menu-signout").addEventListener("click", async function(){ navMenu.classList
 /* ═══════════ AUTH SHEET ═══════════ */
 var authSheet = $("#auth-sheet");
 function openAuth(tab){
-  if(!SP_READY){ showErr("Sign-in unavailable — set SUPABASE_URL and SUPABASE_ANON in index.html, or check your connection."); toast("Sign-in unavailable"); return; }
+  if(!SP_READY){ authSheet.classList.add("open"); document.body.style.overflow="hidden"; showSetup(); return; }
   authSheet.classList.add("open"); document.body.style.overflow="hidden";
   setAuthTab(tab||"magic");
   setTimeout(function(){ var f=$("#magic-email"); if(f&&tab!=="pass") f.focus(); }, 80);
@@ -1166,6 +1207,8 @@ $("#auth-close").addEventListener("click", closeAuth);
 $("#auth-scrim").addEventListener("click", closeAuth);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape"&&authSheet.classList.contains("open")) closeAuth(); });
 function setAuthTab(tab){
+  var ps=document.getElementById("pane-setup"); if(ps) ps.classList.remove("active");
+  $$(".as-tab").forEach(function(b){ b.style.display=""; });
   $$(".as-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===tab); });
   $("#pane-magic").classList.toggle("active", tab==="magic");
   $("#pane-pass").classList.toggle("active", tab==="pass");
@@ -1252,12 +1295,6 @@ function renderUserNav(){
   $("#nav-email").textContent = SP.email || SP.name;
   var tb = $("#nav-tier"); tb.textContent = (SP.tier||"guest").toUpperCase();
   tb.className = "tier-badge tier-" + (SP.tier||"guest");
-}
-if(SP_READY){
-  sp.auth.onAuthStateChange(function(event, session){
-    if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"){ refreshAuthUI(); }
-    if(event==="SIGNED_IN"){ closeAuth(); toast("Signed in · welcome"); }
-  });
 }
 
 /* ═══════════ DERIV OAUTH ═══════════ */
