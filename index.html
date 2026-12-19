@@ -1314,7 +1314,6 @@ function setAuthTab(tab){
   var ps=document.getElementById("pane-setup"); if(ps) ps.classList.remove("active");
   $$(".as-tab").forEach(function(b){ b.style.display=""; });
   $$(".as-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===tab); });
-  $("#pane-magic").classList.toggle("active", tab==="magic");
   $("#pane-pass").classList.toggle("active", tab==="pass");
   $("#pane-oauth").classList.toggle("active", tab==="oauth");
   if(tab==="magic"){ $("#as-title").textContent="Enter the desk"; $("#as-sub").textContent="No password required — we'll email you a magic link."; }
@@ -1322,19 +1321,6 @@ function setAuthTab(tab){
   else { $("#as-title").textContent="One-tap access"; $("#as-sub").textContent="Continue with Google or GitHub."; }
 }
 $$(".as-tab").forEach(function(b){ b.addEventListener("click", function(){ setAuthTab(b.getAttribute("data-tab")); Sound.click(); }); });
-$("#magic-form").addEventListener("submit", async function(e){
-  e.preventDefault();
-  var email = $("#magic-email").value.trim();
-  var note = $("#magic-note"); note.className="as-note mut"; note.textContent="Sending…";
-  $("#magic-send").disabled = true;
-  try{
-    var res = await sp.auth.signInWithOtp({ email: email, options:{ shouldCreateUser:true, emailRedirectTo: location.origin } });
-    if(res.error) throw res.error;
-    note.className="as-note ok"; note.textContent="Check your inbox — tap the link to enter. (If email confirmation is on, confirm first.)";
-    Sound.win();
-  }catch(err){ note.className="as-note err"; note.textContent = err.message || "Could not send link."; Sound.loss(); }
-  finally{ $("#magic-send").disabled = false; }
-});
 var passMode = "signup";
 function setPassMode(m){
   passMode = m;
