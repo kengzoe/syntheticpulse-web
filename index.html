@@ -117,6 +117,7 @@ section{position:relative;padding:84px 0}
 .btn-primary:hover{box-shadow:0 0 40px rgba(22,199,132,.55);transform:translateY(-2px)}
 .btn-ghost{color:var(--ink);border:1px solid var(--line);background:var(--panel)}
 .btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 9px}
 .chip b{color:var(--green);font-weight:600}
@@ -803,7 +804,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="card acct-connect rv d1" style="margin-bottom:18px">
           <h3>Link your Deriv account</h3>
           <p>Approve on Deriv's own page. Once linked, the engine can book Multiplier contracts on your Options-platform (DOT) wallet — and your cockpit unlocks.</p>
-          <div class="hero-ctas" style="margin-top:18px">
+          <div class="hero-ctas" id="acc-connect-row" style="margin-top:18px">
             <button class="btn btn-primary" id="acc-btn-connect">CONNECT DERIV →</button>
             <button class="btn btn-ghost" id="acc-btn-signup">New? Create Deriv account</button>
             <button class="btn btn-ghost" id="acc-resync">↻ Re-sync linked account</button>
@@ -1311,9 +1312,15 @@ async function refreshAuthUI(){
   renderUserNav(); renderAccount();
   if(currentRoute()==="cockpit"){ applyCockpitGates(); fetchPrivate(); }
 }
-function renderGuestNav(){ $("#nav-signin").style.display=""; $("#nav-user").style.display="none"; }
+function renderGuestNav(){
+  $("#nav-signin").style.display=""; $("#nav-user").style.display="none";
+  var h=$("#hero-signin"); if(h) h.style.display="";
+  var n=$("#np-signin"); if(n) n.style.display="";
+}
 function renderUserNav(){
   $("#nav-signin").style.display="none"; $("#nav-user").style.display="block";
+  var h=$("#hero-signin"); if(h) h.style.display="none";
+  var n=$("#np-signin"); if(n) n.style.display="none";
   $("#nav-avatar-letter").textContent = (SP.name||"M").charAt(0).toUpperCase();
   $("#nav-email").textContent = SP.email || SP.name;
   var tb = $("#nav-tier"); tb.textContent = (SP.tier||"guest").toUpperCase();
@@ -1348,6 +1355,7 @@ function renderAccount(){
   $("#step2").className = "st " + (SP.primary ? "done" : "todo");
   $("#step3").className = "st " + (SP.tier && SP.tier!=="guest" ? "done" : "todo");
   if(signedIn) renderLinkedAccounts();
+  var crow=document.getElementById("acc-connect-row"); if(crow) crow.style.display = (signedIn && SP.links.length) ? "none" : "";
 }
 function renderLinkedAccounts(){
   var host = $("#acc-accounts"); host.innerHTML="";
@@ -1486,7 +1494,9 @@ function applyCockpitGates(){
   $("#gate-signin").style.display  = (!signedIn) ? "block" : "none";
   $("#gate-connect").style.display = (signedIn && !linked) ? "block" : "none";
   $("#gate-pending").style.display = (signedIn && linked && !approved) ? "block" : "none";
-  $("#private-panel").style.display= (signedIn && linked && approved) ? "block" : "none";
+  $("#private-panel").style.display= (signedIn && linked) ? "block" : "none";
+  var dis=!approved;
+  ["btn-resume","btn-pause","risk-save"].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=dis; el.title=dis?"Awaiting seat approval":""; } });
   if(signedIn && linked && !approved){ $("#gate-order").textContent = lsGet("sp_last_order")||"—"; }
 }
 async function fetchPrivate(){
@@ -1555,6 +1565,7 @@ function renderEngineAccounts(){
     var type = acctType(l.deriv_loginid, mem);
     var b=document.createElement("button");
     b.className="acct"; b.style.cursor="pointer"; b.style.textAlign="left"; b.style.width="100%";
+    b.disabled = !(SP.tier && SP.tier!=="guest");
     b.innerHTML='<div class="acct-top"><span class="badge '+(type==="demo"?"demo":"real")+'">'+(type==="demo"?"DEMO":"REAL")+'</span><span class="acct-id">'+esc(l.deriv_loginid)+'</span></div>'+
       '<div class="bal" style="font-size:13px;color:'+(l.is_primary?"var(--green)":"var(--dim)")+'">'+(l.is_primary?"● ENGINE TRADES THIS":"tap to select")+'</div>';
     b.addEventListener("click", function(){ selectEngineAccount(l.deriv_loginid); });
@@ -1710,8 +1721,7 @@ $$(".plate[data-sym]").forEach(function(p){ p.addEventListener("click", function
 /* ═══════════ BOOT ═══════════ */
 try {
   $("#co-addr").textContent = USDT_ADDR;
-  showView(currentRoute());
-  refreshAuthUI();
+  (async function(){ try{ await refreshAuthUI(); }catch(e){} showView(currentRoute()); })();
 } catch(err){
   showErr("INIT: "+(err&&err.message?err.message:String(err)));
   var hv=document.getElementById("view-home"); if(hv) hv.classList.add("on");
