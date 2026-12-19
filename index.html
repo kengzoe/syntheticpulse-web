@@ -1243,19 +1243,6 @@ function setAuthTab(tab){
   else { $("#as-title").textContent="One-tap access"; $("#as-sub").textContent="Continue with Google or GitHub."; }
 }
 $$(".as-tab").forEach(function(b){ b.addEventListener("click", function(){ setAuthTab(b.getAttribute("data-tab")); Sound.click(); }); });
-$("#magic-form").addEventListener("submit", async function(e){
-  e.preventDefault();
-  var email = $("#magic-email").value.trim();
-  var note = $("#magic-note"); note.className="as-note mut"; note.textContent="Sending…";
-  $("#magic-send").disabled = true;
-  try{
-    var res = await sp.auth.signInWithOtp({ email: email, options:{ shouldCreateUser:true, emailRedirectTo: location.origin } });
-    if(res.error) throw res.error;
-    note.className="as-note ok"; note.textContent="Check your inbox — tap the link to enter. (If email confirmation is on, confirm first.)";
-    Sound.win();
-  }catch(err){ note.className="as-note err"; note.textContent = err.message || "Could not send link."; Sound.loss(); }
-  finally{ $("#magic-send").disabled = false; }
-});
 var passMode = "signup";
 function setPassMode(m){
   passMode = m;
