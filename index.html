@@ -290,8 +290,8 @@ footer{border-top:1px solid var(--line);background:rgba(0,0,0,.35);padding:52px 
 .chart-title{font-family:var(--sans);font-weight:800;font-size:18px;letter-spacing:-.005em}
 .chart-title b{color:var(--green)}
 .chart-meta{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.05em}
-.chart-wrap{position:relative;height:540px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.25)}
-.chart-wrap canvas{touch-action:pan-y;cursor:crosshair;width:100%;height:100%}
+.chart-wrap{position:relative;height:720px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.25)}
+.chart-wrap canvas{touch-action:none;cursor:grab;width:100%;height:100%}
 .chart-footer{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:12px;letter-spacing:.05em}
 .chart-footer b{color:var(--muted);font-weight:500}
 .zoom-ctl{display:flex;align-items:center;gap:6px}
@@ -448,7 +448,7 @@ footer{border-top:1px solid var(--line);background:rgba(0,0,0,.35);padding:52px 
   .price-grid{grid-template-columns:1fr}
   .intel-grid{grid-template-columns:1fr}
   .ghost-num{font-size:6rem;top:-20px}
-  .chart-wrap{height:420px}
+  .chart-wrap{height:580px}
 }
 @media (max-width:760px){
   .nav-links{display:none}.burger{display:block}.cta-btn,.signin-btn{display:none}
@@ -459,7 +459,7 @@ footer{border-top:1px solid var(--line);background:rgba(0,0,0,.35);padding:52px 
   .foot-links{margin-left:0}
   .ghost-num{display:none}
   .trow{grid-template-columns:46px 58px 1fr 52px 62px;font-size:10px;gap:4px;padding:7px 10px}
-  .chart-wrap{height:340px}
+  .chart-wrap{height:460px}
   .brand-logo{height:26px}
 }
 @media (max-width:520px){
@@ -656,7 +656,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
           <div class="zoom-ctl"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-lbl">90</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset" aria-label="Reset zoom">⟲</button></div>
         </div>
         <div class="chart-wrap" id="chart-wrap"><canvas id="main-canvas" role="img" aria-label="Live candlestick chart with EMA and ATR overlays"></canvas></div>
-        <div class="chart-footer"><b>EMA 9 · 21 · 50</b> / <b>ATR(14) envelope</b> / trade markers from the live ledger / refreshes every 3s</div>
       </div>
       <div class="tiles rv d2">
         <div class="tile"><div class="tile-l">Last</div><div class="tile-v" id="stat-last">—</div></div>
@@ -1469,7 +1468,7 @@ $("#acc-resync").addEventListener("click", async function(){
 var MARKET_LABELS = { "1HZ10V":"Volatility 10 (1s)","1HZ25V":"Volatility 25 (1s)","1HZ50V":"Volatility 50 (1s)","1HZ75V":"Volatility 75 (1s)","1HZ90V":"Volatility 90 (1s)","1HZ100V":"Volatility 100 (1s)" };
 var MARKET_LIST = ["1HZ10V","1HZ25V","1HZ50V","1HZ75V","1HZ90V","1HZ100V"];
 var activeMarket = "1HZ75V";
-var visibleCount = 90;
+var visibleCount = 90, visibleOffset = 0;
 var latestEngineData = null, latestPublicTrades = [];
 var cockpitRunning = false, cockpitInterval = null;
 function buildMarketTabs(){
@@ -1490,7 +1489,7 @@ function drawChart(){
   var md = latestEngineData && latestEngineData.markets && latestEngineData.markets[activeMarket];
   if(!md || !md.candles || md.candles.length < 5){ ctx.fillStyle="#8A94A6"; ctx.font='13px "Manrope",sans-serif'; ctx.textAlign="center"; ctx.fillText("Waiting for first candles…", w/2, h/2); return; }
   var axisW=78, padT=12, padB=28, plotW=w-axisW, plotH=h-padT-padB; if(plotW<30||plotH<30) return;
-  var count=Math.min(visibleCount, md.candles.length), start=md.candles.length-count, vis=md.candles.slice(start); if(!vis.length) return;
+  var count=Math.min(visibleCount, md.candles.length), start=Math.max(0, md.candles.length-count-visibleOffset), vis=md.candles.slice(start, start+count);
   var step=plotW/count, bw=Math.max(2, step*0.62);
   function emaSeries(arr,p){ var out=[],k=2/(p+1); for(var i=0;i<arr.length;i++){ if(i<p-1){out.push(null);continue;} if(i===p-1){var s=0;for(var j=0;j<p;j++)s+=arr[j];out.push(s/p);continue;} out.push((arr[i]-out[i-1])*k+out[i-1]); } return out; }
   var allCloses=md.candles.map(function(c){return c.c;});
@@ -1760,7 +1759,42 @@ function renderTradeAcctList(){
   });
 }
 window.addEventListener("resize", function(){ if(currentRoute()==="cockpit") redrawChart(); });
-function setZoom(n){ visibleCount=Math.max(30,Math.min(200,Math.round(n))); var l=document.getElementById("zoom-lbl"); if(l) l.textContent=String(visibleCount); redrawChart(); }
+(function(){
+  var wrap=document.getElementById("chart-wrap"), cv=document.getElementById("main-canvas");
+  if(!wrap||!cv) return;
+  var dragging=false, startX=0, startOffset=0;
+  function toCandles(dx){
+    var md=latestEngineData&&latestEngineData.markets&&latestEngineData.markets[activeMarket];
+    if(!md||!md.candles.length) return 0;
+    var plotW=(cv._w||800)-78;
+    var step=plotW/Math.min(visibleCount, md.candles.length);
+    return step>0 ? Math.round(-dx/step) : 0;
+  }
+  function clampOffset(){
+    var md=latestEngineData&&latestEngineData.markets&&latestEngineData.markets[activeMarket];
+    if(!md) return;
+    var max=Math.max(0, md.candles.length-visibleCount);
+    visibleOffset=Math.max(0, Math.min(max, visibleOffset));
+  }
+  function onDown(e){ dragging=true; startX=e.clientX||e.touches[0].clientX; startOffset=visibleOffset; }
+  function onMove(e){
+    if(!dragging) return;
+    var x=e.clientX||(e.touches&&e.touches[0].clientX);
+    if(x==null) return;
+    var dx=x-startX;
+    visibleOffset=startOffset+toCandles(dx);
+    clampOffset();
+    drawChart();
+  }
+  function onUp(){ dragging=false; }
+  cv.addEventListener("mousedown", onDown);
+  cv.addEventListener("touchstart", function(e){ if(e.touches.length===1) onDown(e.touches[0]); }, {passive:true});
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("touchmove", function(e){ if(dragging&&e.touches.length===1) onMove(e.touches[0]); }, {passive:true});
+  window.addEventListener("mouseup", onUp);
+  window.addEventListener("touchend", onUp);
+})();
+function setZoom(n){ visibleCount=Math.max(30,Math.min(200,Math.round(n))); visibleOffset=0; var l=document.getElementById("zoom-lbl"); if(l) l.textContent=String(visibleCount); redrawChart(); }
 (function(){
   var zi=document.getElementById("zoom-in"), zo=document.getElementById("zoom-out"), zr=document.getElementById("zoom-reset"), wrap=document.getElementById("chart-wrap");
   if(zi) zi.addEventListener("click", function(){ setZoom(visibleCount-15); Sound.click(); });
