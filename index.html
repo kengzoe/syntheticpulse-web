@@ -892,7 +892,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="as-pane" id="pane-pass">
         <form id="pass-form">
           <div class="as-field"><label for="pass-email">Email</label><input id="pass-email" type="email" placeholder="you@desk.com" autocomplete="email" required></div>
-          <div class="as-field"><label for="pass-pass">Password</label><input id="pass-pass" type="password" placeholder="••••••••" autocomplete="current-password" minlength="8" required></div>
+          <div class="as-field" id="pass-confirm-wrap"><label for="pass-pass2">Confirm password</label><input id="pass-pass2" type="password" placeholder="••••••••" autocomplete="new-password" minlength="8"></div>
           <button type="submit" class="as-submit" id="pass-submit">Create account →</button>
           <p class="as-switch" id="pass-switch-wrap">Already have an account? <button type="button" id="pass-toggle">Sign in</button></p>
           <p class="as-note mut" id="pass-note">Minimum 8 characters. We never see your Deriv password — this is just your SyntheticPulse login.</p>
@@ -986,9 +986,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 var PAYMENT_LINK   = "https://gumroad.com/l/syntheticpulse";
 var AUTH_BASE      = "https://sp-auth.onrender.com";
 var ENGINE_BASE    = "https://sp-engine.onrender.com";
-var SUPABASE_URL   = "";
-var SUPABASE_ANON  = "";
-try{ SUPABASE_URL = localStorage.getItem("sp_sb_url")||""; SUPABASE_ANON = localStorage.getItem("sp_sb_anon")||""; }catch(e){}
+var SUPABASE_URL   = "https://wbvpfakeeemiezuspdcx.supabase.co";
+var SUPABASE_ANON  = "sb_publishable_VKt7eR9nC5jOT5GH4oDqjg_0ZYyKxm1";
 var USDT_ADDR      = "TFEYT12uggMhmhncqFSc8SAFzpdz6YfS2j";
 var USDT_NETWORK   = "TRC20";
 var CLIENT_ID      = "35g3igfmFoFYpwLXcjbGN";
@@ -1097,8 +1096,8 @@ var authSheet = $("#auth-sheet");
 function openAuth(tab){
   if(!SP_READY){ showErr("Sign-in unavailable — set SUPABASE_URL and SUPABASE_ANON in index.html, or check your connection."); toast("Sign-in unavailable"); return; }
   authSheet.classList.add("open"); document.body.style.overflow="hidden";
-  setAuthTab(tab||"magic");
-  setTimeout(function(){ var f=$("#magic-email"); if(f&&tab!=="pass") f.focus(); }, 80);
+  setAuthTab((tab && tab!=="magic") ? tab : "pass");
+  setTimeout(function(){ var f=$("#pass-email"); if(f) f.focus(); }, 80);
   Sound.click();
 }
 function closeAuth(){ authSheet.classList.remove("open"); document.body.style.overflow=""; }
@@ -1154,6 +1153,9 @@ $("#magic-form").addEventListener("submit", async function(e){
 var passMode = "signup";
 function setPassMode(m){
   passMode = m;
+  var cw = document.getElementById("pass-confirm-wrap");
+  if(cw) cw.style.display = (m==="signup") ? "" : "none";
+  var p2 = document.getElementById("pass-pass2"); if(p2) p2.value="";
   $("#pass-submit").textContent = m==="signup" ? "Create account →" : "Sign in →";
   $("#pass-switch-wrap").innerHTML = m==="signup"
     ? 'Already have an account? <button type="button" id="pass-toggle">Sign in</button>'
@@ -1161,7 +1163,7 @@ function setPassMode(m){
   $("#pass-toggle").addEventListener("click", function(){ setPassMode(m==="signup"?"signin":"signup"); Sound.click(); });
   $("#pass-note").className="as-note mut";
   $("#pass-note").textContent = m==="signup"
-    ? "Minimum 8 characters. We never see your Deriv password — this is just your SyntheticPulse login."
+    ? "Minimum 8 characters, confirm must match. This is your SyntheticPulse login — we never see your Deriv password."
     : "Welcome back. Enter your SyntheticPulse credentials.";
 }
 setPassMode("signup");
@@ -1169,6 +1171,11 @@ $("#pass-form").addEventListener("submit", async function(e){
   e.preventDefault();
   var email = $("#pass-email").value.trim(), pw = $("#pass-pass").value;
   var note = $("#pass-note"); note.className="as-note mut"; note.textContent="Working…";
+  if(passMode==="signup"){
+    var pw2 = $("#pass-pass2").value;
+    if(pw.length < 8){ note.className="as-note err"; note.textContent="Password must be at least 8 characters."; return; }
+    if(pw !== pw2){ note.className="as-note err"; note.textContent="Passwords do not match."; $("#pass-pass2").focus(); return; }
+  }
   $("#pass-submit").disabled = true;
   try{
     var res = passMode==="signup"
@@ -1177,11 +1184,15 @@ $("#pass-form").addEventListener("submit", async function(e){
     if(res.error) throw res.error;
     if(passMode==="signup" && res.data && res.data.session===null){
       note.className="as-note ok"; note.textContent="Account created — check your email to confirm, then sign in.";
+      setPassMode("signin");
     } else {
       note.className="as-note ok"; note.textContent="Signed in. Entering the desk…"; Sound.win();
       setTimeout(closeAuth, 600);
     }
-  }catch(err){ note.className="as-note err"; note.textContent = err.message || "Auth failed."; Sound.loss(); }
+  }catch(err){
+    note.className="as-note err"; note.textContent = err.message || "Auth failed.";
+    Sound.loss();
+  }
   finally{ $("#pass-submit").disabled = false; }
 });
 $("#oauth-google").addEventListener("click", function(){ sp.auth.signInWithOAuth({ provider:"google", options:{ redirectTo: location.origin } }); });
