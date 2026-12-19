@@ -293,6 +293,10 @@ footer{border-top:1px solid var(--line);background:rgba(0,0,0,.35);padding:52px 
 .chart-wrap canvas{touch-action:pan-y;cursor:crosshair;width:100%;height:100%}
 .chart-footer{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:12px;letter-spacing:.05em}
 .chart-footer b{color:var(--muted);font-weight:500}
+.zoom-ctl{display:flex;align-items:center;gap:6px}
+.zoom-ctl button{width:30px;height:30px;border:1px solid var(--line);border-radius:7px;font-family:var(--mono);font-size:14px;color:var(--muted);transition:.2s}
+.zoom-ctl button:hover{color:var(--green);border-color:var(--green)}
+#zoom-lbl{font-family:var(--mono);font-size:10px;color:var(--dim);min-width:26px;text-align:center}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:18px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
 .tile-l{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim);margin-bottom:6px;text-transform:uppercase}
@@ -645,6 +649,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="chart-card-head">
           <div class="chart-title" id="chart-title"><b id="chart-sym">1HZ75V</b> · Volatility 75 (1s)</div>
           <div class="chart-meta" id="chart-meta">candles: — · last: —</div>
+          <div class="zoom-ctl"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-lbl">90</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset" aria-label="Reset zoom">⟲</button></div>
         </div>
         <div class="chart-wrap" id="chart-wrap"><canvas id="main-canvas" role="img" aria-label="Live candlestick chart with EMA and ATR overlays"></canvas></div>
         <div class="chart-footer"><b>EMA 9 · 21 · 50</b> / <b>ATR(14) envelope</b> / trade markers from the live ledger / refreshes every 3s</div>
@@ -695,6 +700,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
             <div class="tile"><div class="tile-l">Total P&L</div><div class="tile-v" id="my-total">—</div></div>
             <div class="tile"><div class="tile-l">Win rate</div><div class="tile-v" id="my-winrate">—</div></div>
           </div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <h3 style="margin-bottom:6px">Engine account</h3>
+          <p style="margin-bottom:14px">Choose which linked Deriv account the engine trades. Switching pauses trading until you press Resume.</p>
+          <div class="acct-accounts" id="engine-acct-list"></div>
+          <p class="inline-note" id="engine-acct-note"></p>
         </div>
         <div class="card" style="margin-bottom:18px">
           <h3 style="margin-bottom:6px">Your risk</h3>
@@ -1296,6 +1307,7 @@ async function refreshAuthUI(){
   SP.tier = prof && prof.tier ? prof.tier : "guest";
   var links = (await sp.from("sp_deriv_links").select("deriv_loginid,is_primary").eq("user_id", user.id)).data || [];
   SP.links = links; SP.primary = links.find(function(l){return l.is_primary;}) || links[0] || null;
+  renderEngineAccounts();
   renderUserNav(); renderAccount();
   if(currentRoute()==="cockpit"){ applyCockpitGates(); fetchPrivate(); }
 }
@@ -1371,6 +1383,7 @@ $("#acc-resync").addEventListener("click", async function(){
 var MARKET_LABELS = { "1HZ10V":"Volatility 10 (1s)","1HZ25V":"Volatility 25 (1s)","1HZ50V":"Volatility 50 (1s)","1HZ75V":"Volatility 75 (1s)","1HZ90V":"Volatility 90 (1s)","1HZ100V":"Volatility 100 (1s)" };
 var MARKET_LIST = ["1HZ10V","1HZ25V","1HZ50V","1HZ75V","1HZ90V","1HZ100V"];
 var activeMarket = "1HZ75V";
+var visibleCount = 90;
 var latestEngineData = null, latestPublicTrades = [];
 var cockpitRunning = false, cockpitInterval = null;
 function buildMarketTabs(){
@@ -1391,7 +1404,7 @@ function drawChart(){
   var md = latestEngineData && latestEngineData.markets && latestEngineData.markets[activeMarket];
   if(!md || !md.candles || md.candles.length < 5){ ctx.fillStyle="#8A94A6"; ctx.font='13px "Manrope",sans-serif'; ctx.textAlign="center"; ctx.fillText("Waiting for first candles…", w/2, h/2); return; }
   var axisW=78, padT=12, padB=28, plotW=w-axisW, plotH=h-padT-padB; if(plotW<30||plotH<30) return;
-  var count=Math.min(90, md.candles.length), start=md.candles.length-count, vis=md.candles.slice(start); if(!vis.length) return;
+  var count=Math.min(visibleCount, md.candles.length), start=md.candles.length-count, vis=md.candles.slice(start); if(!vis.length) return;
   var step=plotW/count, bw=Math.max(2, step*0.62);
   function emaSeries(arr,p){ var out=[],k=2/(p+1); for(var i=0;i<arr.length;i++){ if(i<p-1){out.push(null);continue;} if(i===p-1){var s=0;for(var j=0;j<p;j++)s+=arr[j];out.push(s/p);continue;} out.push((arr[i]-out[i-1])*k+out[i-1]); } return out; }
   var allCloses=md.candles.map(function(c){return c.c;});
@@ -1532,6 +1545,36 @@ $("#risk-save").addEventListener("click", async function(){
   }catch(e){ $("#risk-note").textContent="Save failed: "+e.message; Sound.loss(); }
 });
 $("#btn-refresh").addEventListener("click", function(){ fetchPublicCockpit(); fetchPrivate(); toast("Refreshed"); });
+function acctType(id, mem){ if(mem && mem.account_type) return mem.account_type; return (id.indexOf("VR")===0||id.indexOf("DOT")===0) ? "demo" : "real"; }
+function renderEngineAccounts(){
+  var host=document.getElementById("engine-acct-list"); if(!host) return;
+  host.innerHTML="";
+  if(!SP.links.length){ host.innerHTML='<p class="sub" style="margin:0">No linked accounts.</p>'; return; }
+  SP.links.forEach(function(l){
+    var mem = SP.member && SP.member.user_id===l.deriv_loginid ? SP.member : null;
+    var type = acctType(l.deriv_loginid, mem);
+    var b=document.createElement("button");
+    b.className="acct"; b.style.cursor="pointer"; b.style.textAlign="left"; b.style.width="100%";
+    b.innerHTML='<div class="acct-top"><span class="badge '+(type==="demo"?"demo":"real")+'">'+(type==="demo"?"DEMO":"REAL")+'</span><span class="acct-id">'+esc(l.deriv_loginid)+'</span></div>'+
+      '<div class="bal" style="font-size:13px;color:'+(l.is_primary?"var(--green)":"var(--dim)")+'">'+(l.is_primary?"● ENGINE TRADES THIS":"tap to select")+'</div>';
+    b.addEventListener("click", function(){ selectEngineAccount(l.deriv_loginid); });
+    host.appendChild(b);
+  });
+}
+async function selectEngineAccount(loginid){
+  if(!SP_READY||!SP.uid) return;
+  for(var i=0;i<SP.links.length;i++){ await sp.from("sp_members").update({is_active:false}).eq("user_id", SP.links[i].deriv_loginid); }
+  for(var j=0;j<SP.links.length;j++){ await sp.from("sp_deriv_links").update({is_primary: SP.links[j].deriv_loginid===loginid}).eq("user_id", SP.uid).eq("deriv_loginid", SP.links[j].deriv_loginid); }
+  var type=acctType(loginid, null);
+  var note=document.getElementById("engine-acct-note");
+  if(note){ note.className="inline-note"; note.innerHTML = type==="real"
+    ? "<b>REAL account selected.</b> The engine will trade real funds once you press Resume. ❚❚ Pause stops new entries any time."
+    : "Demo selected — virtual-funds validation mode."; }
+  toast("Engine account set · "+loginid+" · paused until Resume");
+  await refreshAuthUI(); renderEngineAccounts();
+  if(currentRoute()==="cockpit"){ applyCockpitGates(); fetchPrivate(); }
+  Sound.click();
+}
 function startCockpit(){
   if(cockpitRunning) return; cockpitRunning=true;
   buildMarketTabs(); fitCanvas(mainCv);
@@ -1540,6 +1583,21 @@ function startCockpit(){
   cockpitInterval=setInterval(function(){ if(!document.hidden && currentRoute()==="cockpit"){ fetchPublicCockpit(); if(SP.uid&&SP.primary) fetchPrivate(); } }, 3000);
 }
 window.addEventListener("resize", function(){ if(currentRoute()==="cockpit") redrawChart(); });
+function setZoom(n){ visibleCount=Math.max(30,Math.min(200,Math.round(n))); var l=document.getElementById("zoom-lbl"); if(l) l.textContent=String(visibleCount); redrawChart(); }
+(function(){
+  var zi=document.getElementById("zoom-in"), zo=document.getElementById("zoom-out"), zr=document.getElementById("zoom-reset"), wrap=document.getElementById("chart-wrap");
+  if(zi) zi.addEventListener("click", function(){ setZoom(visibleCount-15); Sound.click(); });
+  if(zo) zo.addEventListener("click", function(){ setZoom(visibleCount+15); Sound.click(); });
+  if(zr) zr.addEventListener("click", function(){ setZoom(90); Sound.click(); });
+  if(wrap){
+    wrap.addEventListener("wheel", function(e){ e.preventDefault(); setZoom(visibleCount + (e.deltaY>0?10:-10)); }, {passive:false});
+    var pts={}, base=null;
+    wrap.addEventListener("pointerdown", function(e){ pts[e.pointerId]=e.clientX; var ids=Object.keys(pts); if(ids.length===2){ base={dist:Math.abs(pts[ids[0]]-pts[ids[1]])||1, c:visibleCount}; } });
+    wrap.addEventListener("pointermove", function(e){ if(pts[e.pointerId]==null) return; pts[e.pointerId]=e.clientX; var ids=Object.keys(pts); if(ids.length===2 && base){ var d=Math.abs(pts[ids[0]]-pts[ids[1]])||1; setZoom(base.c * (base.dist/d)); } });
+    function zup(e){ delete pts[e.pointerId]; if(Object.keys(pts).length<2) base=null; }
+    wrap.addEventListener("pointerup", zup); wrap.addEventListener("pointercancel", zup);
+  }
+})();
 
 /* ═══════════ CHECKOUT (card + USDT TRC20) ═══════════ */
 var PLANS = { test:{name:"Sanity check",price:2}, operator:{name:"Operator",price:40}, institution:{name:"Institution",price:100} };
