@@ -60,7 +60,7 @@ h1{font-family:var(--disp);font-weight:800;font-size:24px;margin-bottom:6px}
   </div>
 
   <h1>Trade history</h1>
-  <p class="sub">Your actual tradess, straight from the engine's ledger. Filter by period.</p>
+  <p class="sub">Your actual trades, straight from the engine's ledger. Filter by period.</p>
   <div class="tabs" id="tabs">
     <button class="tab on" data-range="1d">Today</button>
     <button class="tab" data-range="7d">Weekly</button>
@@ -80,7 +80,7 @@ h1{font-family:var(--disp);font-weight:800;font-size:24px;margin-bottom:6px}
 <script>
 (function(){
 "use strict";
-var AUTH_BASE = "https://sp-auth.onrender.com"; /* your sp-auth URL */
+var AUTH_BASE = "https://sp-auth.onrender.com"; /* CONFIG: your sp-auth URL */
 var range = "1d", data = [];
 
 function $(id){ return document.getElementById(id); }
@@ -140,4 +140,75 @@ function render(){
     '<div class="stat"><div class="l">WINS</div><div class="v up">'+wins+'</div></div>'+
     '<div class="stat"><div class="l">LOSSES</div><div class="v down">'+loss+'</div></div>'+
     '<div class="stat"><div class="l">WIN RATE</div><div class="v">'+wr+'%</div></div>'+
-    '<div class="stat"><div cl
+    '<div class="stat"><div class="l">NET P&L</div><div class="v '+(net>=0?"up":"down")+'">'+money(net)+'</div></div>'+
+    '<div class="stat"><div class="l">PROFIT FACTOR</div><div class="v">'+(pf==null?"—":fmt(pf,2))+'</div></div>';
+
+  var tb = $("rows"); tb.innerHTML = "";
+  if(!rows.length){
+    tb.innerHTML = '<tr><td colspan="9"><div class="empty">No trades in this period yet.</div></td></tr>';
+  }
+  rows.forEach(function(r){
+    var d = r.opened_at ? new Date(r.opened_at) : null;
+    var ts = d ? d.toISOString().substring(5,16).replace("T"," ") : "—";
+    var p = Number(r.pnl) || 0;
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td>'+ts+'</td>'+
+      '<td><b style="color:var(--cyan)">'+r.symbol+'</b></td>'+
+      '<td class="'+(r.direction==="UP"?"up":"down")+'">'+r.direction+'</td>'+
+      '<td>$'+fmt(r.stake)+'</td>'+
+      '<td>'+fmt(r.entry_price)+'</td>'+
+      '<td>'+fmt(r.exit_price)+'</td>'+
+      '<td><span class="rsn '+(r.exit_reason||'')+'">'+(r.exit_reason||'—')+'</span></td>'+
+      '<td class="'+(p>=0?"up":"down")+'">'+money(p)+'</td>'+
+      '<td class="status-'+r.status+'">'+r.status.toUpperCase()+'</td>';
+    tb.appendChild(tr);
+  });
+  drawEq(rows.slice().reverse());
+}
+
+function drawEq(rows){
+  var cv = $("eq"), ctx = cv.getContext("2d");
+  var w = cv.width, h = cv.height;
+  ctx.clearRect(0,0,w,h);
+  var cum = 0, pts = [0];
+  rows.forEach(function(r){
+    if(r.status === "closed"){ cum += Number(r.pnl) || 0; pts.push(cum); }
+  });
+  if(pts.length < 2) return;
+  var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
+  if(lo === hi){ lo -= 1; hi += 1; }
+  function Y(v){ return 8 + (hi - v) / (hi - lo) * (h - 16); }
+  function X(i){ return i / (pts.length - 1) * (w - 8) + 4; }
+  ctx.strokeStyle = "#1C2430";
+  ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+  var col = pts[pts.length-1] >= 0 ? "#16C784" : "#EA3943";
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(pts[0]));
+  for(var i = 1; i < pts.length; i++) ctx.lineTo(X(i), Y(pts[i]));
+  ctx.lineTo(X(pts.length-1), h); ctx.lineTo(X(0), h); ctx.closePath();
+  var g = ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0, col + "33"); g.addColorStop(1, col + "05");
+  ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(pts[0]));
+  for(var i = 1; i < pts.length; i++) ctx.lineTo(X(i), Y(pts[i]));
+  ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+}
+
+Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(b){
+  b.addEventListener("click", function(){
+    range = b.getAttribute("data-range");
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(x){
+      x.classList.toggle("on", x === b);
+    });
+    load();
+  });
+});
+
+load();
+setInterval(function(){ if(!document.hidden) load(); }, 15000);
+})();
+</script>
+</body>
+</html>
