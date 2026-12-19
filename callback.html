@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#07090C;--panel:#0E1218;--line:#1C2430;--ink:#E9EEF5;--muted:#8A94A6;--green:#16C784;--red:#EA3943;--sans:'Manrope',sans-serif;--mono:'IBM Plex Mono',monospace}
+:root{--bg:#07090C;--panel:#0E1218;--line:#1C2430;--ink:#E9EEF5;--muted:#8A94A6;--dim:#5A6478;--green:#16C784;--red:#EA3943;--sans:'Manrope',sans-serif;--mono:'IBM Plex Mono',monospace}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px;max-width:440px;width:100%;text-align:left}
@@ -20,7 +20,9 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
 .mono{font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.7}
 .ok{color:var(--green);font-weight:700}
 .err{color:var(--red);font-weight:700}
-.btn{display:inline-block;font-family:var(--sans);font-weight:700;font-size:13px;color:#04110C;background:linear-gradient(90deg,var(--green),#4DFFC3);padding:12px 20px;border-radius:10px;margin-top:16px;text-decoration:none}
+.btn{display:inline-block;font-family:var(--sans);font-weight:700;font-size:13px;color:#04110C;background:linear-gradient(90deg,var(--green),#4DFFC3);padding:12px 20px;border-radius:10px;margin-top:16px;text-decoration:none;cursor:pointer;border:none}
+.btn:hover{opacity:.9}
+.retry{background:transparent;color:var(--green);border:1px solid var(--green);margin-top:12px}
 </style>
 </head>
 <body>
@@ -30,24 +32,46 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
 </div>
 <script>
 (function(){
-  // CONFIG — must match index.html
   var AUTH_BASE = "https://sp-auth.onrender.com";
   var SUPABASE_URL = "https://wbvpfakeeemiezuspdcx.supabase.co";
-  var SUPABASE_ANON = "sb_publishable_VKt7eR9nC5jOT5GH4oDqjg_0ZYyKxm1";
+  var SUPABASE_ANON = "sb_publishable_VKt7eR9nC5jOT5GH4oDqjg_OZYy";
   var REDIRECT_URI = "https://syntheticpulse-web.vercel.app/callback.html";
 
   var statusEl = document.getElementById("status");
+  var attempts = 0;
+  var maxAttempts = 5;
 
   function setStatus(html){ statusEl.innerHTML = html; }
 
+  async function exchangeCode(code, verifier, uid){
+    var headers = { "Content-Type":"application/json" };
+    if(uid) headers["X-SP-User-Id"] = uid;
+    var r = await fetch(AUTH_BASE + "/auth/exchange", {
+      method:"POST",
+      headers: headers,
+      body: JSON.stringify({ code: code, code_verifier: verifier, redirect_uri: REDIRECT_URI })
+    });
+    var text = await r.text();
+    var body;
+    try{ body = JSON.parse(text); }
+    catch(e){
+      if(text.startsWith("<")) throw new Error("Auth service is waking up (HTML response). Retrying…");
+      throw new Error("Invalid response: " + text.substring(0, 80));
+    }
+    if(!r.ok || body.error){
+      throw new Error(body.detail || body.error || "Exchange failed with status " + r.status);
+    }
+    return body;
+  }
+
   async function run(){
-    // 1. Parse code from URL
     var params = new URLSearchParams(location.search);
     var code = params.get("code");
-    var state = params.get("state");
-    if(!code){ setStatus('<h1 class="err">No authorization code.</h1><p>Return to <a href="/" style="color:var(--green)">the site</a> and try again.</p>'); return; }
+    if(!code){
+      setStatus('<h1 class="err">No authorization code.</h1><p>Return to <a href="index.html#/account" style="color:var(--green)">the site</a> and try again.</p>');
+      return;
+    }
 
-    // 2. Read Supabase session to get user ID
     var sp = null, uid = null;
     try{
       if(window.supabase && SUPABASE_URL && SUPABASE_ANON){
@@ -58,31 +82,28 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
       }
     }catch(e){ console.warn("Supabase read failed:", e); }
 
-    // 3. Exchange code with sp-auth (send X-SP-User-Id so provisioning runs)
     var verifier = sessionStorage.getItem("sp_pkce_verifier") || "";
-    try{
-      var headers = { "Content-Type":"application/json" };
-      if(uid) headers["X-SP-User-Id"] = uid;
-      var r = await fetch(AUTH_BASE + "/auth/exchange", {
-        method:"POST",
-        headers: headers,
-        body: JSON.stringify({ code: code, code_verifier: verifier, redirect_uri: REDIRECT_URI })
-      });
-      var body = await r.json();
-      if(!r.ok || body.error){
-        setStatus('<h1 class="err">Link failed.</h1><p class="mono">'+(body.detail||body.error||"Unknown error")+'</p><a class="btn" href="index.html#/account">Back to Account</a>');
+
+    while(attempts < maxAttempts){
+      attempts++;
+      try{
+        setStatus('<div class="spinner"></div><h1>LINKING YOUR ACCOUNT…</h1><p>Attempt ' + attempts + ' of ' + maxAttempts + '…</p><p class="mono">First request after idle can take ~50s while the auth node wakes.</p>');
+        var body = await exchangeCode(code, verifier, uid);
+        if(body.session){
+          try{ localStorage.setItem("sp_session", body.session); }catch(e){}
+          if(body.expires_at){ try{ localStorage.setItem("sp_session_exp", body.expires_at); }catch(e){} }
+        }
+        setStatus('<h1 class="ok">LINKED ✓</h1><p>Opening your account page…</p><p class="mono">Your Deriv token is encrypted server-side. Your password never touches SyntheticPulse.</p>');
+        setTimeout(function(){ location.replace("index.html#/account"); }, 1500);
         return;
+      }catch(e){
+        console.warn("Attempt " + attempts + " failed:", e.message);
+        if(attempts >= maxAttempts){
+          setStatus('<h1 class="err">Link failed.</h1><p class="mono">' + e.message + '</p><button class="btn retry" onclick="location.reload()">Retry</button><br><a class="btn" href="index.html#/account">Back to Account</a>');
+          return;
+        }
+        await new Promise(function(r){ setTimeout(r, 6000 * attempts); });
       }
-      // 4. Store session token for website
-      if(body.session){
-        try{ localStorage.setItem("sp_session", body.session); }catch(e){}
-        if(body.expires_at){ try{ localStorage.setItem("sp_session_exp", body.expires_at); }catch(e){} }
-      }
-      // 5. Success
-      setStatus('<h1 class="ok">LINKED ✓</h1><p>Opening your cockpit…</p><p class="mono">First request after idle can take ~50s while the auth node wakes. Your Deriv password never touches SyntheticPulse.</p>');
-      setTimeout(function(){ location.replace("index.html#/account"); }, 1500);
-    }catch(e){
-      setStatus('<h1 class="err">Network error.</h1><p class="mono">'+e.message+'</p><a class="btn" href="index.html#/account">Back to Account</a>');
     }
   }
   run();
