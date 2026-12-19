@@ -905,6 +905,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
           <div class="acct-accounts" id="acc-accounts"><p class="sub" style="margin:0">No Deriv account linked yet. Connect above to begin.</p></div>
           <p class="inline-note">Your encrypted Deriv token is stored server-side and never exposed to the browser. The engine reads it only to place and manage your trades.</p>
         </div>
+        <button class="btn btn-ghost" id="btn-refresh-balances" style="margin-top:14px;width:100%">↻ Refresh balances</button>
+        <p class="inline-note" style="text-align:center;margin-top:6px;font-size:11px">Auto-refreshes every 30s</p>
       </div>
     </section>
   </div>
@@ -968,7 +970,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       </a>
       <a href="mailto:josephzoe168@gmail.com" aria-label="Email">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-        <span>Email · <b>josephzoe168@gmail.com</b></span>
+        <span>Email · <b>syntheticpulse1@gmail.com</b></span>
       </a>
     </div>
     <p class="disclaimer">SyntheticPulse provides algorithmic execution software — not financial advice. Synthetic indices and Multiplier contracts are complex instruments; trading them carries significant risk of loss, including loss of your entire stake on a single trade. Start on a demo account. Never trade capital you cannot afford to lose. Past performance does not guarantee future results. Crypto payments are irreversible; verify network and address before sending.</p>
@@ -1495,7 +1497,7 @@ $("#acc-btn-connect").addEventListener("click", function(){ Sound.click(); start
 $("#acc-btn-signup").addEventListener("click", function(){ Sound.click(); startOAuth("signup"); });
 $("#acc-resync").addEventListener("click", async function(){
   if(!derivSession()){ toast("Connect Deriv first"); return; }
-  if(!SP.uid){ openAuth("magic"); return; }
+  if(!SP.uid){ openAuth("pass"); return; }
   try{
     var r = await fetch(AUTH_BASE + "/api/accounts?fresh=1", { headers:{ "Authorization":"Bearer "+derivSession(), "X-SP-User-Id": SP.uid, "Content-Type":"application/json" } });
     if(!r.ok) throw new Error("HTTP "+r.status);
@@ -1504,6 +1506,31 @@ $("#acc-resync").addEventListener("click", async function(){
     Sound.win();
   }catch(e){ toast("Re-sync failed: "+e.message); Sound.loss(); }
 });
+
+/* ===== BALANCE AUTO-REFRESH (30s) ===== */
+  (function(){
+    var btn = document.getElementById("btn-refresh-balances");
+    if(!btn) return;
+    var busy = false;
+    async function pullFresh(){
+      if(busy) return;
+      if(!SP.uid || !derivSession()) return;   // only when signed in + linked
+      busy = true;
+      try{
+        var r = await fetch(AUTH_BASE + "/api/accounts?fresh=1", {
+          headers:{ "Authorization":"Bearer "+derivSession(), "X-SP-User-Id":SP.uid||"" }
+        });
+        if(r.ok){ await refreshAuthUI(); renderLinkedAccounts(); }
+      }catch(e){ /* silent — auto-loop must not spam toasts */ }
+      finally{ busy = false; }
+    }
+    btn.addEventListener("click", function(){
+      btn.textContent = "↻ Refreshing…";
+      pullFresh();
+      setTimeout(function(){ btn.textContent = "↻ Refresh balances"; }, 1200);
+    });
+    setInterval(pullFresh, 30000);   // every 30s
+  })();
 
 /* ═══════════ COCKPIT ═══════════ */
 var MARKET_LABELS = { "1HZ10V":"Volatility 10 (1s)","1HZ25V":"Volatility 25 (1s)","1HZ50V":"Volatility 50 (1s)","1HZ75V":"Volatility 75 (1s)","1HZ90V":"Volatility 90 (1s)","1HZ100V":"Volatility 100 (1s)" };
