@@ -591,16 +591,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
             <div class="sp-foot"><span>6 streams · 1s resolution</span><span><b>EMA 9·21·50</b> · ATR 14</span></div>
           </div>
         </div>
-        <div class="hero-side">
-  <h3>The rule set, in plain math.</h3>
-  <p>Every trade the engine takes is a deterministic function of the last 50 candles. No discretion, no override, no "it felt right."</p>
-  <ul class="rule-list">
-    <li>Entry fires only when <b>EMA-9 crosses EMA-21</b> and price is on the correct side of <b>EMA-50</b></li>
-    <li>Stop sits at <b>2×ATR(14)</b>, target at <b>3×ATR</b>, recalculated on every candle close</li>
-    <li>Hard <b>30-candle timeout</b> if neither level is touched</li>
-    <li>Stake = <b>risk % × balance</b>, so risk per trade stays constant across equity swings</li>
-    <li>Trades booked as <b>Multiplier contracts</b> on the Options-platform (DOT) wallet</li>
-  </ul>
+        <div <div class="hero-side">
+  <h3>Built on rules. Driven by data.</h3>
+  <p>Every trade follows a predefined set of mathematical conditions — no guesswork, no emotion, no manual interference.</p>
+  <div class="spec">
+    <div class="spec-row"><div class="spec-k">Entry</div><div class="spec-v">Triggered when <em>EMA 9</em> crosses <em>EMA 21</em>, confirmed against <em>EMA 50</em>.</div></div>
+    <div class="spec-row"><div class="spec-k">Stop &amp; Target</div><div class="spec-v">Stop <em>2× ATR(14)</em> · Target <em>3× ATR</em> · recalculated every candle close.</div></div>
+    <div class="spec-row"><div class="spec-k">Timeout</div><div class="spec-v">Positions auto-close after <em>30 candles</em> if neither level is touched.</div></div>
+    <div class="spec-row"><div class="spec-k">Risk</div><div class="spec-v">Size = fixed <em>risk %</em> of balance — exposure stays constant as equity moves.</div></div>
+    <div class="spec-row"><div class="spec-k">Execution</div><div class="spec-v">Booked automatically through your connected <b>Deriv</b> account.</div></div>
+  </div>
         </div>
         </div>
     </div>
