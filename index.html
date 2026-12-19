@@ -1368,43 +1368,57 @@ function drawChart(){
   ctx.fillStyle=lcc; rr(ctx,plotW+2,ly-10,axisW-6,20,4); ctx.fill(); ctx.fillStyle="#04110C"; ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign="left"; ctx.fillText(fmt(last,2),plotW+8,ly+3);
 }
 function redrawChart(){ fitCanvas(mainCv); drawChart(); }
+function setT(id, txt){ var el=document.getElementById(id); if(el) el.textContent=txt; }
+function setH(id, html){ var el=document.getElementById(id); if(el) el.innerHTML=html; }
 function renderStats(){
   var md = latestEngineData && latestEngineData.markets && latestEngineData.markets[activeMarket];
-  if(!md){ $("#chart-sym").textContent=activeMarket; $("#chart-meta").textContent="connecting…"; return; }
-  $("#chart-sym").textContent=activeMarket;
-  $("#chart-title").innerHTML="<b>"+activeMarket+"</b> · "+(MARKET_LABELS[activeMarket]||"");
-  $("#chart-meta").textContent="candles: "+md.candles.length+" · last: "+fmt(md.last,2);
-  $("#stat-last").textContent=fmt(md.last,2);
+  if(!md){ setT("chart-sym", activeMarket); setT("chart-meta", "connecting…"); return; }
+  setT("chart-sym", activeMarket);
+  setH("chart-title", "<b>"+activeMarket+"</b> · "+(MARKET_LABELS[activeMarket]||""));
+  setT("chart-meta", "candles: "+md.candles.length+" · last: "+fmt(md.last,2));
+  setT("stat-last", fmt(md.last,2));
   var e9=md.ema9,e21=md.ema21,e50=md.ema50,trend="—";
   if(e9!=null&&e21!=null){ if(e9>e21&&md.last>(e50||-Infinity))trend="▲ BULLISH"; else if(e9<e21&&md.last<(e50||Infinity))trend="▼ BEARISH"; else trend="◆ RANGING"; }
-  $("#stat-trend").textContent=trend; $("#stat-trend").className="tile-v "+(trend.indexOf("BULL")>=0?"up":(trend.indexOf("BEAR")>=0?"down":""));
-  $("#stat-atr").textContent=md.atr!=null?fmt(md.atr,3):"—";
-  $("#stat-candles").textContent=md.candles.length;
-  $("#stat-emas").textContent=(e9!=null?fmt(e9,2):"—")+" / "+(e21!=null?fmt(e21,2):"—");
-  $("#stat-uptime").textContent=hms(latestEngineData.uptime_sec||0);
-  var pill=$("#engine-status"),lab=$("#engine-label");
-  if(latestEngineData.running){ pill.className="engine-pill run"; lab.textContent="Engine running"; } else { pill.className="engine-pill halt"; lab.textContent="Engine halted"; }
-  var strip=$("#pos-strip"),open=null;
+  setT("stat-trend", trend);
+  var st=document.getElementById("stat-trend"); if(st) st.className="tile-v "+(trend.indexOf("BULL")>=0?"up":(trend.indexOf("BEAR")>=0?"down":""));
+  setT("stat-atr", md.atr!=null?fmt(md.atr,3):"—");
+  setT("stat-candles", String(md.candles.length));
+  setT("stat-emas", (e9!=null?fmt(e9,2):"—")+" / "+(e21!=null?fmt(e21,2):"—"));
+  setT("stat-uptime", hms(latestEngineData.uptime_sec||0));
+  var pill=document.getElementById("engine-status"), lab=document.getElementById("engine-label");
+  if(pill&&lab){ if(latestEngineData.running){ pill.className="engine-pill run"; lab.textContent="Engine running"; } else { pill.className="engine-pill halt"; lab.textContent="Engine halted"; } }
+  var strip=document.getElementById("pos-strip"), open=null;
   if(SP.trades){ for(var i=0;i<SP.trades.length;i++){ if(SP.trades[i].status==="open"&&SP.trades[i].symbol===activeMarket){ open=SP.trades[i]; break; } } }
-  if(open){ strip.className="pos-strip open-pos"; strip.innerHTML='<span class="pd"></span><span>'+esc(open.direction)+' · entry '+fmt(open.entry_price,2)+' · SL '+fmt(open.sl_price,2)+' · TP '+fmt(open.tp_price,2)+'</span>'; }
-  else { strip.className="pos-strip"; strip.textContent="FLAT · awaiting EMA-9 × EMA-21 crossover in the direction of EMA-50"; }
+  if(strip){
+    if(open){ strip.className="pos-strip open-pos"; strip.innerHTML='<span class="pd"></span><span>'+esc(open.direction)+' · entry '+fmt(open.entry_price,2)+' · SL '+fmt(open.sl_price,2)+' · TP '+fmt(open.tp_price,2)+'</span>'; }
+    else { strip.className="pos-strip"; strip.textContent="FLAT · awaiting EMA-9 × EMA-21 crossover in the direction of EMA-50"; }
+  }
 }
 function renderPublicLog(){
-  var host=$("#trade-log"); host.innerHTML="";
+  var host=document.getElementById("trade-log"); if(!host) return;
+  host.innerHTML="";
   var list=(latestPublicTrades||[]).slice(0,40);
-  if(!list.length){ host.innerHTML='<div class="log-empty">No closed trades yet. The engine is armed and watching for clean crossovers.</div>'; $("#log-count").textContent="0 fills"; return; }
+  if(!list.length){ host.innerHTML='<div class="log-empty">No closed trades yet. The engine is armed and watching for clean crossovers.</div>'; setT("log-count","0 fills"); return; }
   list.forEach(function(t,idx){ var d=t.t?new Date(t.t):null, ts=d?hhmm(d):"—"; var el=document.createElement("div"); el.className="trow"+(idx===0?" new":"");
     el.innerHTML='<span class="ttime">'+ts+'</span><span class="tsym">'+esc(t.symbol||"")+'</span><span class="tside '+(t.direction==="UP"?"long":"short")+'">'+esc(t.direction||"")+'</span><span class="tpath">'+fmt(t.entry)+' → '+fmt(t.exit)+'</span><span class="treason '+esc(t.reason||"")+'">'+esc(t.reason||"")+'</span>';
     host.appendChild(el); });
-  $("#log-count").textContent=list.length+" shown";
+  setT("log-count", list.length+" shown");
 }
 async function fetchPublicCockpit(){
-  try{
-    var r1=await fetch(ENGINE_BASE+"/market"); if(!r1.ok) throw new Error("market "+r1.status); latestEngineData=await r1.json();
-    var r2=await fetch(ENGINE_BASE+"/public_trades"); if(!r2.ok) throw new Error("trades "+r2.status); latestPublicTrades=await r2.json();
-    if(errBanner) errBanner.classList.remove("show");
-    drawChart(); renderStats(); renderPublicLog();
-  }catch(e){ showErr("Could not load engine telemetry: "+e.message); }
+  var pill=document.getElementById("engine-status"), lab=document.getElementById("engine-label");
+  for(var attempt=0; attempt<3; attempt++){
+    try{
+      if(attempt>0 && pill && lab){ pill.className="engine-pill halt"; lab.textContent="Waking engine…"; }
+      var r1=await fetch(ENGINE_BASE+"/market", {cache:"no-store"}); if(!r1.ok) throw new Error("market "+r1.status); latestEngineData=await r1.json();
+      var r2=await fetch(ENGINE_BASE+"/public_trades", {cache:"no-store"}); if(!r2.ok) throw new Error("trades "+r2.status); latestPublicTrades=await r2.json();
+      if(errBanner) errBanner.classList.remove("show");
+      drawChart(); renderStats(); renderPublicLog();
+      return;
+    }catch(e){
+      if(attempt<2){ await new Promise(function(r){ setTimeout(r, 4000*(attempt+1)); }); continue; }
+      showErr("Could not load engine telemetry: "+e.message+" — the free engine may be waking; it retries automatically.");
+    }
+  }
 }
 function applyCockpitGates(){
   var signedIn=!!SP.uid, linked=!!SP.primary, approved=SP.tier&&SP.tier!=="guest";
