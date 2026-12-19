@@ -1301,8 +1301,8 @@ var authSheet = $("#auth-sheet");
 function openAuth(tab){
   if(!SP_READY){ authSheet.classList.add("open"); document.body.style.overflow="hidden"; showSetup(); return; }
   authSheet.classList.add("open"); document.body.style.overflow="hidden";
-  setAuthTab(tab||"magic");
-  setTimeout(function(){ var f=$("#magic-email"); if(f&&tab!=="pass") f.focus(); }, 80);
+  setAuthTab(tab||"pass");
+  setTimeout(function(){ var f=$("#pass-email"); if(f) f.focus(); }, 80);
   Sound.click();
 }
 function closeAuth(){ authSheet.classList.remove("open"); document.body.style.overflow=""; }
@@ -1315,7 +1315,7 @@ function setAuthTab(tab){
   $$(".as-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===tab); });
   $("#pane-pass").classList.toggle("active", tab==="pass");
   $("#pane-oauth").classList.toggle("active", tab==="oauth");
-  if(tab==="magic"){ $("#as-title").textContent="Sign In"; }
+  if(tab==="magic"){ $("#as-title").textContent="Sign Up"; }
   else if(tab==="pass"){ $("#as-title").textContent="Use a password"; $("#as-sub").textContent="Email + password, if you prefer to keep one."; }
   else { $("#as-title").textContent="One-tap access"; $("#as-sub").textContent="Continue with Google or GitHub."; }
 }
