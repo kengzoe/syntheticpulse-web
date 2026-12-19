@@ -1283,7 +1283,18 @@ $("#pass-form").addEventListener("submit", async function(e){
       setTimeout(closeAuth, 600);
     }
   }catch(err){
-    note.className="as-note err"; note.textContent = err.message || "Auth failed.";
+    var m = err.message || "Auth failed.";
+    if(/already registered|already exists|already been registered/i.test(m)){
+      setPassMode("signin");
+      note.className="as-note err";
+      note.textContent="That email already has an account. Enter your password and tap Sign in.";
+    } else if(passMode==="signin" && /invalid login|invalid credentials|password/i.test(m)){
+      note.className="as-note err";
+      note.textContent="Wrong email or password. Forgot it? Reset it from the sign-in email.";
+    } else {
+      note.className="as-note err";
+      note.textContent=m;
+    }
     Sound.loss();
   }
   finally{ $("#pass-submit").disabled = false; }
@@ -1327,8 +1338,16 @@ function setPassMode(m){
   $("#pass-submit").textContent = m==="signup" ? "Create account →" : "Sign in →";
   $("#pass-switch-wrap").innerHTML = m==="signup"
     ? 'Already have an account? <button type="button" id="pass-toggle">Sign in</button>'
-    : 'New here? <button type="button" id="pass-toggle">Create an account</button>';
+    : 'New here? <button type="button" id="pass-toggle">Create an account</button> &nbsp;·&nbsp; <button type="button" id="pass-reset" style="background:none;border:none;color:var(--cyan);font:inherit;cursor:pointer;text-decoration:underline">Forgot password?</button>';
   $("#pass-toggle").addEventListener("click", function(){ setPassMode(m==="signup"?"signin":"signup"); Sound.click(); });
+  var rs=document.getElementById("pass-reset");
+  if(rs) rs.addEventListener("click", async function(){
+    var em=$("#pass-email").value.trim();
+    var note=$("#pass-note");
+    if(!em){ note.className="as-note err"; note.textContent="Enter your email first."; return; }
+    try{ await sp.auth.resetPasswordForEmail(em,{redirectTo:location.origin+"#/account"}); note.className="as-note ok"; note.textContent="Reset link sent — check your email."; }
+    catch(e){ note.className="as-note err"; note.textContent=e.message; }
+  });
   $("#pass-note").className="as-note mut";
   $("#pass-note").textContent = m==="signup"
     ? "Minimum 8 characters. We never see your Deriv password — this is just your SyntheticPulse login."
