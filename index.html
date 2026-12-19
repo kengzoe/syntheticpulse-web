@@ -1665,7 +1665,14 @@ $("#trade-risk-save").addEventListener("click", async function(){
   }catch(e){ setT("trade-risk-note","Save failed: "+e.message); Sound.loss(); }
 });
 $("#trade-gate-signin-btn").addEventListener("click", function(){ openAuth("pass"); });
-function acctType(id, mem){ if(mem && mem.account_type) return mem.account_type; return (id.indexOf("VR")===0||id.indexOf("DOT")===0) ? "demo" : "real"; }
+function acctType(id, mem){
+  // Deriv ID prefixes are authoritative: ROT/CR/VR = real, DOT/DEMO = demo
+  if(id.indexOf("ROT")===0 || id.indexOf("CR")===0 || id.indexOf("VR")===0) return "real";
+  if(id.indexOf("DOT")===0 || id.indexOf("DEMO")===0) return "demo";
+  // Fallback to stored value if ID is ambiguous
+  if(mem && mem.account_type) return mem.account_type;
+  return "real"; // conservative default
+}
 function renderEngineAccounts(){
   var host=document.getElementById("engine-acct-list"); if(!host) return;
   host.innerHTML="";
