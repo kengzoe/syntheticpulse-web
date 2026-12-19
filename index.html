@@ -1159,7 +1159,7 @@ initSupabase();
 /* ═══════════ ROUTER ═══════════ */
 var VIEWS  = ["home","cockpit","trade","pricing","account","academy"];
 var TITLES = { home:"SyntheticPulse — Edge, automated on Deriv Volatility Indices", cockpit:"Live Cockpit — SyntheticPulse", trade:"Trade — SyntheticPulse", pricing:"Access — SyntheticPulse", account:"Account — SyntheticPulse", academy:"Strategy — SyntheticPulse" };
-function currentRoute(){ var h = location.hash.replace("#/",""); return VIEWS.indexOf(h) >= 0 ? h : "home"; }
+function currentRoute(){ var h = location.hash.replace(/^#+\//,""); return VIEWS.indexOf(h) >= 0 ? h : "home"; }
 function showView(v){
   $$("[data-view]").forEach(function(s){ s.classList.toggle("on", s.getAttribute("data-view") === v); });
   $$(".nav-link").forEach(function(a){ a.classList.toggle("active", a.getAttribute("data-route") === v); });
