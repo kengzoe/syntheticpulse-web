@@ -1440,7 +1440,7 @@ function renderLinkedAccounts(){
   if(!SP.links.length){ host.innerHTML='<p class="sub" style="margin:0">No Deriv account linked yet. Connect above to begin.</p>'; return; }
   SP.links.forEach(function(l){
     var mem = SP.member && SP.member.user_id===l.deriv_loginid ? SP.member : null;
-    var type = mem ? mem.account_type : "demo";
+    var type = acctType(l.deriv_loginid, mem);
     var bal  = mem ? mem.balance : 0;
     var cur  = mem ? mem.currency : "USD";
     var el = document.createElement("div"); el.className="acct";
