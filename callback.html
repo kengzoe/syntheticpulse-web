@@ -38,10 +38,24 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
   var REDIRECT_URI = "https://syntheticpulse-web.vercel.app/callback.html";
 
   var statusEl = document.getElementById("status");
-  var attempts = 0;
-  var maxAttempts = 5;
 
   function setStatus(html){ statusEl.innerHTML = html; }
+
+  async function wakeUpService(){
+    // Ping /health until it returns JSON (not HTML)
+    for(var i=0; i<15; i++){
+      try{
+        var r = await fetch(AUTH_BASE + "/health", { cache: "no-store" });
+        var text = await r.text();
+        if(!text.startsWith("<") && r.ok){
+          return true; // Service is awake
+        }
+      }catch(e){}
+      setStatus('<div class="spinner"></div><h1>WAKING UP AUTH SERVICE…</h1><p>Attempt ' + (i+1) + '/15 — Render free tier sleeps after 15min idle.</p><p class="mono">This can take 30-60s. Your Deriv password never touches SyntheticPulse.</p>');
+      await new Promise(function(res){ setTimeout(res, 4000); });
+    }
+    throw new Error("Auth service did not wake up after 60s.");
+  }
 
   async function exchangeCode(code, verifier, uid){
     var headers = { "Content-Type":"application/json" };
@@ -54,12 +68,9 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
     var text = await r.text();
     var body;
     try{ body = JSON.parse(text); }
-    catch(e){
-      if(text.startsWith("<")) throw new Error("Auth service is waking up (HTML response). Retrying…");
-      throw new Error("Invalid response: " + text.substring(0, 80));
-    }
+    catch(e){ throw new Error("Invalid response from auth service."); }
     if(!r.ok || body.error){
-      throw new Error(body.detail || body.error || "Exchange failed with status " + r.status);
+      throw new Error(body.detail || body.error || "Exchange failed.");
     }
     return body;
   }
@@ -84,26 +95,26 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
 
     var verifier = sessionStorage.getItem("sp_pkce_verifier") || "";
 
-    while(attempts < maxAttempts){
-      attempts++;
-      try{
-        setStatus('<div class="spinner"></div><h1>LINKING YOUR ACCOUNT…</h1><p>Attempt ' + attempts + ' of ' + maxAttempts + '…</p><p class="mono">First request after idle can take ~50s while the auth node wakes.</p>');
-        var body = await exchangeCode(code, verifier, uid);
-        if(body.session){
-          try{ localStorage.setItem("sp_session", body.session); }catch(e){}
-          if(body.expires_at){ try{ localStorage.setItem("sp_session_exp", body.expires_at); }catch(e){} }
-        }
-        setStatus('<h1 class="ok">LINKED ✓</h1><p>Opening your account page…</p><p class="mono">Your Deriv token is encrypted server-side. Your password never touches SyntheticPulse.</p>');
-        setTimeout(function(){ location.replace("index.html#/account"); }, 1500);
-        return;
-      }catch(e){
-        console.warn("Attempt " + attempts + " failed:", e.message);
-        if(attempts >= maxAttempts){
-          setStatus('<h1 class="err">Link failed.</h1><p class="mono">' + e.message + '</p><button class="btn retry" onclick="location.reload()">Retry</button><br><a class="btn" href="index.html#/account">Back to Account</a>');
-          return;
-        }
-        await new Promise(function(r){ setTimeout(r, 6000 * attempts); });
+    try{
+      // Step 1: Wake up the service
+      await wakeUpService();
+      
+      // Step 2: Exchange the code
+      setStatus('<div class="spinner"></div><h1>LINKING YOUR ACCOUNT…</h1><p>Exchanging authorization code…</p><p class="mono">Your Deriv password never touches SyntheticPulse.</p>');
+      var body = await exchangeCode(code, verifier, uid);
+      
+      // Step 3: Store session
+      if(body.session){
+        try{ localStorage.setItem("sp_session", body.session); }catch(e){}
+        if(body.expires_at){ try{ localStorage.setItem("sp_session_exp", body.expires_at); }catch(e){} }
       }
+      
+      // Step 4: Success
+      setStatus('<h1 class="ok">LINKED ✓</h1><p>Opening your account page…</p><p class="mono">Your Deriv token is encrypted server-side.</p>');
+      setTimeout(function(){ location.replace("index.html#/account"); }, 1500);
+    }catch(e){
+      console.error("Link failed:", e);
+      setStatus('<h1 class="err">Link failed.</h1><p class="mono">' + e.message + '</p><button class="btn retry" onclick="location.reload()">Retry</button><br><a class="btn" href="index.html#/account">Back to Account</a>');
     }
   }
   run();
