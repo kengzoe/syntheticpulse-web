@@ -3,160 +3,299 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>SyntheticPulse — Member Trade Console</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050B0A'/%3E%3Cpath d='M4 16h6l3-8 4 16 3-11 2 3h6' fill='none' stroke='%2300FF9D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<title>Cockpit — SyntheticPulse</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090C'/%3E%3Cpath d='M4 16h6l3-8 4 16 3-11 2 3h6' fill='none' stroke='%2316C784' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050B0A;--surface:#0A1412;--panel:#0D1B18;--raised:#10231E;--line:rgba(0,255,157,.14);--line-soft:rgba(0,255,157,.07);--ink:#E8F6EF;--muted:#7FA396;--dim:#4A6B5E;--green:#00FF9D;--cyan:#00D2FF;--violet:#B44CFF;--amber:#FFB020;--red:#FF3B5C;--mono:'JetBrains Mono',monospace;--head:'Space Grotesk',sans-serif;--disp:'Unbounded',sans-serif;--body:'Inter',sans-serif}
+:root{--bg:#07090C;--surface:#0A0F14;--panel:#0E1218;--raised:#141A22;
+  --line:#1C2430;--ink:#E9EEF5;--muted:#8A94A6;--dim:#5A6478;
+  --green:#16C784;--red:#EA3943;--cyan:#2D9CDB;--amber:#F2A33C;--violet:#9B6DFF;
+  --disp:'Manrope',sans-serif;--head:'Manrope',sans-serif;--body:'Inter',sans-serif;
+  --mono:'IBM Plex Mono',monospace}
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);min-height:100vh;background-image:linear-gradient(rgba(0,255,157,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,157,.035) 1px,transparent 1px);background-size:52px 52px}
-html{scrollbar-width:thin;scrollbar-color:#0F4636 #07120F}
-::-webkit-scrollbar{width:9px}::-webkit-scrollbar-track{background:#07120F}::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#0F4636,#0B3A4A);border-radius:6px}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
 a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
-.wrap{max-width:1000px;margin:0 auto;padding:26px 20px 70px}
-.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:30px}
-.brand{font-family:var(--head);font-weight:700;font-size:17px}
-.brand b{background:linear-gradient(90deg,var(--green),var(--cyan));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.spacer{flex:1}
-.pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;border-radius:99px;padding:7px 13px;border:1px solid}
-.pill.run{color:var(--green);border-color:rgba(0,255,157,.4);background:rgba(0,255,157,.06)}
-.pill.halt{color:var(--amber);border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.07)}
-.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:pu 1.6s infinite}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 18px 70px}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:26px}
+.brand{font-family:var(--head);font-weight:800;font-size:16px;margin-right:14px}
+.brand b{color:var(--green)}
+.nav a{font-family:var(--head);font-weight:600;font-size:13px;color:var(--muted);padding:8px 12px;border-radius:8px}
+.nav a:hover{color:var(--ink);background:#141A22}
+.nav a.on{color:var(--ink);background:#141A22}
+h1{font-family:var(--disp);font-weight:800;font-size:24px;margin-bottom:6px}
+.sub{color:var(--muted);font-size:13.5px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}
+.card h2{font-family:var(--disp);font-weight:700;font-size:18px;margin-bottom:12px}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.stat .v{font-family:var(--disp);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.up{color:var(--green)}.down{color:var(--red)}.warn{color:var(--amber)}
+.pill-run{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.16em;border-radius:99px;padding:7px 13px;border:1px solid}
+.pill-run.run{color:var(--green);border-color:rgba(22,199,132,.4);background:rgba(22,199,132,.06)}
+.pill-run.halt{color:var(--amber);border-color:rgba(242,163,60,.4);background:rgba(242,163,60,.07)}
+.pill-run.off{color:var(--dim);border-color:var(--line);background:var(--surface)}
+.pill-run i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:pu 1.6s infinite}
+.pill-run.halt i{animation:none}
+.pill-run.off i{animation:none}
 @keyframes pu{0%,100%{opacity:1}50%{opacity:.35}}
-h1{font-family:var(--disp);font-weight:700;font-size:clamp(1.6rem,4vw,2.4rem);margin-bottom:10px}
-.lede{color:var(--muted);font-size:14.5px;line-height:1.7;max-width:640px;margin-bottom:24px}
-.lede b{color:var(--ink)}
-.card{background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(135deg,rgba(0,255,157,.35),rgba(0,210,255,.15),rgba(180,76,255,.25)) border-box;border:1px solid transparent;border-radius:16px;padding:26px;margin-bottom:18px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--head);font-weight:700;font-size:12.5px;letter-spacing:.05em;padding:14px 22px;border-radius:10px;transition:.2s}
-.btn:active{transform:scale(.97)}
-.btn-stop{color:var(--red);border:1px solid rgba(255,59,92,.45);background:rgba(255,59,92,.06)}
-.btn-stop.armed{color:#04110C;background:var(--red);border-color:var(--red)}
-.btn-start{color:#04110C;background:linear-gradient(90deg,var(--green),#4DFFC3);box-shadow:0 0 20px rgba(0,255,157,.25)}
-.btn-ghost{color:var(--ink);border:1px solid var(--line)}
-.ctl-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-.meta{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.08em}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:18px 0}
-.tile{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:12px}
-.tile-l{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:var(--dim);margin-bottom:5px}
-.tile-v{font-family:var(--mono);font-size:15px;font-weight:700}
-.tile-s{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:3px}
-.up{color:var(--green)}.down{color:var(--red)}
-.feed{background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
-.feed-head{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line-soft);font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--dim)}
-.feed-scroll{max-height:320px;overflow-y:auto}
-.frow{display:grid;grid-template-columns:44px 62px 46px 1fr 62px 64px;gap:6px;align-items:center;font-family:var(--mono);font-size:10px;padding:8px 14px;border-bottom:1px solid rgba(0,255,157,.04)}
-.frow.new{animation:rowin .45s}
-@keyframes rowin{0%{opacity:0;translate:-14px 0;background:rgba(0,255,157,.12)}100%{opacity:1;translate:0 0;background:transparent}}
-.fs{color:var(--dim)}.fsym{font-weight:700}.fside.long{color:var(--green)}.fside.short{color:var(--red)}
-.fpath{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.freason{font-size:8.5px;text-align:center;border:1px solid;border-radius:4px;padding:2px 0}
-.freason.TP{color:var(--green);border-color:rgba(0,255,157,.35)}.freason.SL{color:var(--red);border-color:rgba(255,59,92,.35)}
-.freason.TIMEOUT{color:var(--amber);border-color:rgba(255,176,32,.35)}.freason.MANUAL{color:var(--cyan);border-color:rgba(0,210,255,.35)}
-.fpnl{text-align:right;font-weight:700}
-.empty{font-family:var(--mono);font-size:10px;color:var(--dim);padding:22px;text-align:center}
-.field{margin-bottom:16px}
-.field label{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--dim);margin-bottom:7px}
-.field input{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:13px 14px}
-.field input:focus{outline:none;border-color:var(--cyan)}
-#toasts{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 32px))}
-.toast{font-family:var(--mono);font-size:11px;color:var(--ink);background:var(--raised);border:1px solid rgba(0,255,157,.35);border-left:3px solid var(--green);border-radius:10px;padding:12px 15px;box-shadow:0 14px 40px rgba(0,0,0,.6);opacity:0;translate:0 10px;transition:.3s}
-.toast.show{opacity:1;translate:0 0}
-@media(max-width:640px){.frow{grid-template-columns:40px 54px 42px 1fr 54px 58px;font-size:9px}.grid{grid-template-columns:1fr 1fr}}
+.ctl-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.btn{font-family:var(--head);font-weight:700;font-size:12px;padding:11px 18px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:var(--panel);transition:.2s}
+.btn:hover{background:#141A22}
+.btn-start{border-color:var(--green);color:var(--green)}
+.btn-start:hover{background:rgba(22,199,132,.1)}
+.btn-stop{border-color:var(--red);color:var(--red)}
+.btn-stop:hover{background:rgba(234,57,67,.1)}
+.btn-stop.armed{background:var(--red);color:#04110C;border-color:var(--red)}
+.btn-refresh{color:var(--muted)}
+.sync{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.08em}
+.tbl{width:100%;border-collapse:collapse}
+.tblwrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.tbl th{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim);text-align:left;
+  padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{font-family:var(--mono);font-size:11.5px;padding:10px 12px;border-bottom:1px solid #141A22;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr:last-child td{border-bottom:none}
+.status-open{color:var(--cyan)}.status-closed{color:var(--muted)}.status-failed,.status-rejected{color:var(--red)}
+.rsn{font-size:9.5px;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--muted)}
+.rsn.TP{color:var(--green);border-color:rgba(22,199,132,.35)}.rsn.SL{color:var(--red);border-color:rgba(234,57,67,.35)}
+.rsn.TIMEOUT,.rsn.MANUAL{color:var(--amber);border-color:rgba(242,163,60,.35)}
+.empty{color:var(--dim);font-family:var(--mono);font-size:11px;padding:26px;text-align:center}
+.err{color:var(--red);font-family:var(--mono);font-size:11px;padding:14px;border:1px solid var(--red);border-radius:8px;margin-bottom:16px}
+.note{font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.8;margin-top:12px}
+.note b{color:var(--amber);font-weight:500}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar">
-    <a class="brand" href="index.html">SYNTHETIC<b>PULSE</b> <span style="font-family:var(--mono);font-size:9px;color:var(--dim)">.TRADE</span></a>
-    <span class="spacer"></span>
-    <span class="pill run" id="state-pill" style="display:none"><i></i><span id="state-label">RUNNING</span></span>
-    <a class="btn btn-ghost" style="padding:10px 14px;font-size:11px" href="index.html#/account">ACCOUNT</a>
+  <div class="nav">
+    <span class="brand">SYNTHETIC<b>PULSE</b></span>
+    <a href="index.html">Home</a>
+    <a href="index.html#/pricing">Pricing</a>
+    <a href="index.html#/account">Account</a>
+    <a href="index.html#/academy">Academy</a>
+    <a href="trade.html" class="on">Cockpit</a>
+    <a href="history.html">History</a>
   </div>
 
-  <div id="v-connect">
-    <h1>Connect first.</h1>
-    <p class="lede">The member trade console needs your linked Deriv session. <b>Connect Deriv</b> from the Account portion, then return here.</p>
-    <a class="btn btn-start" href="index.html#/account">GO CONNECT →</a>
-  </div>
+  <h1>Cockpit</h1>
+  <p class="sub">Your live Deriv account. Real positions, real P&amp;L, real control.</p>
+  <div id="err" class="err" style="display:none"></div>
 
-  <div id="v-unlock" style="display:none">
-    <h1>Unlock your console.</h1>
-    <p class="lede">Enter the <b>order code</b> from your purchase (SP-XXXX). Access activates once the founder approves your payment.</p>
+  <div id="v-disconnected">
     <div class="card">
-      <div class="field"><label for="u-code">ORDER CODE</label><input id="u-code" placeholder="SP-XXXX" autocomplete="off"></div>
-      <button class="btn btn-start" id="u-btn">UNLOCK CONSOLE →</button>
-      <p class="meta" id="u-note" style="margin-top:12px"></p>
+      <h2>Connect Deriv first</h2>
+      <p class="sub">You need to link your Deriv account before the cockpit can show live data.</p>
+      <a href="index.html#/account" class="btn btn-start" style="display:inline-block;text-align:center;margin-top:14px">CONNECT DERIV →</a>
     </div>
   </div>
 
-  <div id="v-console" style="display:none">
-    <h1>Live execution.</h1>
-    <p class="lede">Real paper execution on the live Deriv feed. <b>STOP</b> closes open positions at market then halts; <b>RESTART</b> resumes. Members only.</p>
+  <div id="v-connected" style="display:none">
     <div class="card">
       <div class="ctl-row">
-        <button class="btn btn-stop" id="c-stop">■ STOP ENGINE</button>
-        <button class="btn btn-start" id="c-start">▶ RESTART ENGINE</button>
-        <button class="btn btn-ghost" id="c-refresh">↻ REFRESH</button>
+        <span class="pill-run off" id="engine-pill"><i></i><span id="engine-label">ENGINE OFFLINE</span></span>
+        <span style="flex:1"></span>
+        <button class="btn btn-start" id="btn-start">▶ START ENGINE</button>
+        <button class="btn btn-stop"  id="btn-stop">■ STOP ENGINE</button>
+        <button class="btn btn-refresh" id="btn-refresh">↻ REFRESH</button>
       </div>
-      <p class="meta" id="c-sync">LAST SYNC —</p>
-      <div class="grid" id="c-grid"></div>
+      <p class="sync" id="sync">LAST SYNC —</p>
+      <p class="note"><b>STOP</b> halts the engine and closes any open position at market. A 4-second confirm-arm prevents accidental stops. <b>START</b> resumes signal detection immediately.</p>
     </div>
-    <div class="feed">
-      <div class="feed-head"><span>EXECUTION FEED · LIVE</span><span id="c-count">0 FILLS</span></div>
-      <div class="feed-scroll" id="c-feed"></div>
+
+    <div class="status-grid" id="stats"></div>
+
+    <div class="card">
+      <h2>Open positions</h2>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>SYMBOL</th><th>SIDE</th><th>ENTRY</th><th>STAKE</th><th>SL</th><th>TP</th><th>uP&amp;L</th><th>STATUS</th></tr></thead>
+          <tbody id="open-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent trades</h2>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>TIME</th><th>SYMBOL</th><th>SIDE</th><th>ENTRY</th><th>EXIT</th><th>REASON</th><th>P&amp;L</th><th>STATUS</th></tr></thead>
+          <tbody id="recent-tbody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
-<div id="toasts"></div>
+
 <script>
 (function(){
 "use strict";
-var AUTH_BASE="https://sp-auth-j9d7.onrender.com"; /* CONFIG: your Render auth URL */
-var $=function(id){return document.getElementById(id);};
-var vConnect=$("v-connect"),vUnlock=$("v-unlock"),vConsole=$("v-console");
-var statePill=$("state-pill"),stateLabel=$("state-label");
-var toasts=$("toasts"),lastFeedLen=0,stopArmed=false,armTimer=null;
-function toast(m){var e=document.createElement("div");e.className="toast";e.textContent=m;toasts.appendChild(e);while(toasts.children.length>3){toasts.removeChild(toasts.firstChild);}requestAnimationFrame(function(){e.classList.add("show");});setTimeout(function(){e.classList.remove("show");setTimeout(function(){e.remove();},320);},2800);}
-function fmt(n,d){if(n==null||isNaN(n))return "—";d=(d==null?2:d);return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});}
-function money(n){return (n<0?"−":"+")+"$"+fmt(Math.abs(n));}
-function hm(t){var d=new Date(t*1000);return String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");}
-function session(){return localStorage.getItem("sp_session");}
-function show(v){vConnect.style.display=v==="connect"?"block":"none";vUnlock.style.display=v==="unlock"?"block":"none";vConsole.style.display=v==="console"?"block":"none";statePill.style.display=v==="console"?"inline-flex":"none";}
-function api(path,opts){opts=opts||{};return fetch(AUTH_BASE+path,{method:opts.method||"GET",headers:{"Authorization":"Bearer "+session(),"Content-Type":"application/json"},body:opts.body?JSON.stringify(opts.body):undefined}).then(function(r){if(r.status===401){show("connect");throw new Error("auth");}return r.json().then(function(d){return {s:r.status,d:d};});});}
-function renderState(d){
-  statePill.className="pill "+(d.running?"run":"halt");stateLabel.textContent=d.running?"RUNNING":"HALTED";
-  var g=$("c-grid");g.innerHTML="";
-  var keys=Object.keys(d.markets||{});
-  keys.forEach(function(k){var m=d.markets[k];var tot=m.wins+m.losses;var wr=tot?Math.round(m.wins/tot*100)+"%":"—";
-    g.innerHTML+='<div class="tile"><div class="tile-l">'+k+'</div><div class="tile-v '+((m.net_pnl||0)>=0?"up":"down")+'">'+money(m.net_pnl)+'</div><div class="tile-s">'+wr+' · '+m.trades+' trades · '+fmt(m.last_price)+'</div></div>';});
-  $("c-count").textContent=(d.recent||[]).length+" SHOWN";
-  var feed=$("c-feed");var list=(d.recent||[]).slice().reverse();
-  if(!list.length){feed.innerHTML='<div class="empty">NO FILLS YET — ENGINE ARMED, WAITING FOR A CROSS</div>';lastFeedLen=0;return;}
-  var grew=list.length>lastFeedLen&&lastFeedLen>0;
-  feed.innerHTML="";list.forEach(function(r,i){var el=document.createElement("div");el.className="frow"+(grew&&i===0?" new":"");
-    el.innerHTML='<span class="fs">'+hm(r.t)+'</span><span class="fsym" style="color:var(--cyan)">'+r.symbol+'</span><span class="fside '+(r.side==="LONG"?"long":"short")+'">'+r.side+'</span><span class="fpath">'+fmt(r.entry)+' → '+fmt(r.exit)+'</span><span class="freason '+r.reason+'">'+r.reason+'</span><span class="fpnl '+((r.pnl||0)>=0?"up":"down")+'">'+money(r.pnl)+'</span>';
-    feed.appendChild(el);});
-  lastFeedLen=list.length;
-  $("c-sync").textContent="LAST SYNC "+new Date().toISOString().substring(11,19)+" UTC";
+/* CONFIG */
+var AUTH_BASE = "https://sp-auth.onrender.com";  /* your sp-auth URL */
+var ENGINE_BASE = "https://sp-engine.onrender.com"; /* your sp-engine URL */
+var CONTROL_SECRET = ""; /* set to the same CONTROL_SECRET you used in sp-engine env */
+
+function $(id){ return document.getElementById(id); }
+function fmt(n,d){ if(n==null||isNaN(n)) return "—"; d=(d==null?2:d); return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function money(n){ return (n<0?"−":"+")+"$"+fmt(Math.abs(n)); }
+function session(){ return localStorage.getItem("sp_session"); }
+function showErr(m){ var el=$("err"); el.style.display="block"; el.textContent=m; }
+function hideErr(){ $("err").style.display="none"; }
+
+function showDisconnected(){ $("v-disconnected").style.display="block"; $("v-connected").style.display="none"; }
+function showConnected(){ $("v-disconnected").style.display="none"; $("v-connected").style.display="block"; }
+
+async function authApi(path, opts){
+  opts = opts || {};
+  var r = await fetch(AUTH_BASE + path, {
+    method: opts.method || "GET",
+    headers: {"Authorization":"Bearer " + session(), "Content-Type":"application/json"},
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if(r.status === 401){ showErr("Session expired — reconnect Deriv."); showDisconnected(); throw new Error("auth"); }
+  return r.json();
 }
-function load(){if(!session()){show("connect");return;}
-  api("/api/trade/status").then(function(res){
-    if(res.s===403&&res.d.error==="not_entitled"){show("unlock");return;}
-    if(res.s===403){show("unlock");$("u-note").textContent=res.d.error||"";return;}
-    show("console");renderState(res.d);
-  }).catch(function(){});}
-$("c-refresh").addEventListener("click",function(){load();toast("SYNCED");});
-$("c-stop").addEventListener("click",function(){var b=$("c-stop");
-  if(!stopArmed){stopArmed=true;b.classList.add("armed");b.textContent="CONFIRM STOP?";clearTimeout(armTimer);armTimer=setTimeout(function(){stopArmed=false;b.classList.remove("armed");b.textContent="■ STOP ENGINE";},4000);return;}
-  stopArmed=false;b.classList.remove("armed");b.textContent="■ STOP ENGINE";
-  api("/api/trade/control",{method:"POST",body:{action:"stop"}}).then(function(res){toast(res.d.running?"STILL RUNNING":"ENGINE STOPPED — OPEN TRADES CLOSED");load();});});
-$("c-start").addEventListener("click",function(){api("/api/trade/control",{method:"POST",body:{action:"start"}}).then(function(res){toast(res.d.running?"ENGINE RESTARTED":"NOT STARTED");load();});});
-$("u-btn").addEventListener("click",function(){var code=$("u-code").value.trim();if(!code){toast("ENTER YOUR ORDER CODE");return;}
-  api("/api/trade/unlock",{method:"POST",body:{code:code}}).then(function(res){
-    if(res.s===200){toast("CONSOLE UNLOCKED");show("console");load();}
-    else{$("u-note").textContent=res.d.detail||"Not approved yet — the founder approves orders after payment clears.";}});});
-setInterval(function(){if(document.hidden||vConsole.style.display==="none")return;load();},5000);
-load();
+
+async function engineGet(path){
+  var r = await fetch(ENGINE_BASE + path);
+  if(!r.ok) throw new Error("engine " + r.status);
+  return r.json();
+}
+async function engineControl(action){
+  if(!CONTROL_SECRET){ showErr("CONTROL_SECRET not configured in cockpit. Set it and reload."); return null; }
+  var r = await fetch(ENGINE_BASE + "/control", {
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-SP-CONTROL":CONTROL_SECRET},
+    body: JSON.stringify({action: action})
+  });
+  if(!r.ok){ showErr("Control rejected: " + r.status); return null; }
+  return r.json();
+}
+
+var stopArmed = false, armTimer = null;
+var lastPrices = {};
+
+async function loadAll(){
+  if(!session()){ showDisconnected(); return; }
+  hideErr(); showConnected();
+  try{
+    var st = await authApi("/api/trade/status");
+    if(st.error === "not_entitled"){
+      showErr("Your seat isn't approved yet. Complete checkout and ping the founder with your order code.");
+      return;
+    }
+    var member = st.member || {};
+    var health = await engineGet("/health");
+    var state  = await engineGet("/state?user_id=" + encodeURIComponent(member.user_id || ""));
+
+    /* engine pill */
+    var pill = $("engine-pill"), lab = $("engine-label");
+    if(!health.running){ pill.className="pill-run halt"; lab.textContent="ENGINE HALTED"; }
+    else { pill.className="pill-run run"; lab.textContent="ENGINE RUNNING"; }
+
+    /* stats */
+    var trades = state.trades || [];
+    var openTrades = trades.filter(function(t){ return t.status === "open"; });
+    var closedTrades = trades.filter(function(t){ return t.status === "closed"; });
+    var wins = closedTrades.filter(function(t){ return (Number(t.pnl)||0) > 0; });
+    var losses = closedTrades.filter(function(t){ return (Number(t.pnl)||0) < 0; });
+    var totalPnl = closedTrades.reduce(function(s,t){ return s + (Number(t.pnl)||0); }, 0);
+    var winRate = closedTrades.length ? Math.round(wins.length / closedTrades.length * 100) : 0;
+
+    $("stats").innerHTML =
+      '<div class="stat"><div class="l">ACCOUNT</div><div class="v">'+(member.account_type?member.account_type.toUpperCase():"—")+'</div></div>'+
+      '<div class="stat"><div class="l">BALANCE</div><div class="v">$'+fmt(member.balance)+'</div></div>'+
+      '<div class="stat"><div class="l">DAILY P&L</div><div class="v '+(Number(member.daily_pnl)>=0?"up":"down")+'">'+money(Number(member.daily_pnl)||0)+'</div></div>'+
+      '<div class="stat"><div class="l">OPEN</div><div class="v">'+openTrades.length+' / '+(member.max_positions||1)+'</div></div>'+
+      '<div class="stat"><div class="l">TOTAL P&L</div><div class="v '+(totalPnl>=0?"up":"down")+'">'+money(totalPnl)+'</div></div>'+
+      '<div class="stat"><div class="l">WIN RATE</div><div class="v">'+winRate+'%</div></div>'+
+      '<div class="stat"><div class="l">RISK / TRADE</div><div class="v">'+(member.risk_pct||1)+'%</div></div>'+
+      '<div class="stat"><div class="l">DAILY LIMIT</div><div class="v">'+(member.daily_loss_limit||5)+'%</div></div>';
+
+    /* open positions */
+    var otb = $("open-tbody"); otb.innerHTML = "";
+    if(!openTrades.length){
+      otb.innerHTML = '<tr><td colspan="8"><div class="empty">No open positions. Engine is armed and watching.</div></td></tr>';
+    } else {
+      openTrades.forEach(function(t){
+        var sym = t.symbol;
+        var last = lastPrices[sym] || 0;
+        var entry = Number(t.entry_price)||0;
+        var upnl = 0;
+        if(entry && last){
+          var dir = t.direction === "UP" ? 1 : -1;
+          upnl = (last - entry) * dir * (Number(t.stake)||0) / Math.max(1, Math.abs(entry - (Number(t.sl_price)||entry-1)));
+        }
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td><b style="color:var(--cyan)">'+t.symbol+'</b></td>'+
+          '<td class="'+(t.direction==="UP"?"up":"down")+'">'+t.direction+'</td>'+
+          '<td>'+fmt(t.entry_price)+'</td>'+
+          '<td>$'+fmt(t.stake)+'</td>'+
+          '<td class="down">'+fmt(t.sl_price)+'</td>'+
+          '<td class="up">'+fmt(t.tp_price)+'</td>'+
+          '<td class="'+(upnl>=0?"up":"down")+'">'+money(upnl)+'</td>'+
+          '<td class="status-open">OPEN</td>';
+        otb.appendChild(tr);
+      });
+    }
+
+    /* recent trades */
+    var rtb = $("recent-tbody"); rtb.innerHTML = "";
+    var recent = trades.slice(0, 25);
+    if(!recent.length){
+      rtb.innerHTML = '<tr><td colspan="8"><div class="empty">No trades yet on this account. The engine will execute the next clean crossover.</div></td></tr>';
+    } else {
+      recent.forEach(function(t){
+        var d = t.opened_at ? new Date(t.opened_at) : null;
+        var ts = d ? d.toISOString().substring(5,16).replace("T"," ") : "—";
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td>'+ts+'</td>'+
+          '<td><b style="color:var(--cyan)">'+t.symbol+'</b></td>'+
+          '<td class="'+(t.direction==="UP"?"up":"down")+'">'+t.direction+'</td>'+
+          '<td>'+fmt(t.entry_price)+'</td>'+
+          '<td>'+fmt(t.exit_price)+'</td>'+
+          '<td><span class="rsn '+(t.exit_reason||'')+'">'+(t.exit_reason||t.status)+'</span></td>'+
+          '<td class="'+((Number(t.pnl)||0)>=0?"up":"down")+'">'+money(Number(t.pnl)||0)+'</td>'+
+          '<td class="status-'+t.status+'">'+t.status.toUpperCase()+'</td>';
+        rtb.appendChild(tr);
+      });
+    }
+    $("sync").textContent = "LAST SYNC " + new Date().toISOString().substring(11,19) + " UTC";
+  } catch(e){
+    if(e.message !== "auth") showErr("Could not load cockpit: " + e.message);
+  }
+}
+
+/* control buttons */
+$("btn-start").addEventListener("click", async function(){
+  var r = await engineControl("start");
+  if(r) loadAll();
+});
+$("btn-stop").addEventListener("click", function(){
+  var b = $("btn-stop");
+  if(!stopArmed){
+    stopArmed = true;
+    b.classList.add("armed");
+    b.textContent = "CONFIRM STOP?";
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function(){
+      stopArmed = false;
+      b.classList.remove("armed");
+      b.textContent = "■ STOP ENGINE";
+    }, 4000);
+    return;
+  }
+  stopArmed = false;
+  b.classList.remove("armed");
+  b.textContent = "■ STOP ENGINE";
+  engineControl("stop").then(function(r){ if(r) loadAll(); });
+});
+$("btn-refresh").addEventListener("click", loadAll);
+
+setInterval(function(){ if(!document.hidden && session()) loadAll(); }, 5000);
+loadAll();
 })();
 </script>
 </body>
