@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>History — SyntheticPulse</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090C'/%3E%3Cpath d='M4 16h6l3-8 4 16 3-11 2 3h6' fill='none' stroke='%2316C784' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090C;--surface:#0A0F14;--panel:#0E1218;--raised:#141A22;--line:#1C2430;
+  --ink:#E9EEF5;--muted:#8A94A6;--dim:#5A6478;--green:#16C784;--red:#EA3943;--cyan:#2D9CDB;--amber:#F2A33C;
+  --disp:'Manrope',sans-serif;--head:'Manrope',sans-serif;--body:'Inter',sans-serif;--mono:'IBM Plex Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
+a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 18px 70px}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:26px}
+.brand{font-family:var(--head);font-weight:800;font-size:16px;margin-right:14px}
+.brand b{color:var(--green)}
+.nav a{font-family:var(--head);font-weight:600;font-size:13px;color:var(--muted);padding:8px 12px;border-radius:8px}
+.nav a:hover{color:var(--ink);background:#141A22}
+.nav a.on{color:var(--ink);background:#141A22}
+h1{font-family:var(--disp);font-weight:800;font-size:24px;margin-bottom:6px}
+.sub{color:var(--muted);font-size:13.5px;margin-bottom:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{font-family:var(--head);font-weight:700;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:9px 16px}
+.tab.on{color:#04110C;background:var(--green);border-color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.stat .v{font-family:var(--disp);font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.up{color:var(--green)}.down{color:var(--red)}
+.eq{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:20px}
+.eq .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim);margin-bottom:8px}
+.eq canvas{width:100%;height:120px;display:block}
+.tbl{width:100%;border-collapse:collapse}
+.tblwrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.tbl th{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim);text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{font-family:var(--mono);font-size:11.5px;padding:10px 12px;border-bottom:1px solid #141A22;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr:last-child td{border-bottom:none}
+.rsn{font-size:9.5px;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--muted)}
+.rsn.TP{color:var(--green);border-color:rgba(22,199,132,.35)}
+.rsn.SL{color:var(--red);border-color:rgba(234,57,67,.35)}
+.rsn.TIMEOUT,.rsn.MANUAL{color:var(--amber);border-color:rgba(242,163,60,.35)}
+.status-open{color:var(--cyan)}.status-closed{color:var(--muted)}.status-failed,.status-rejected{color:var(--red)}
+.empty{color:var(--dim);font-family:var(--mono);font-size:11px;padding:26px;text-align:center}
+.err{color:var(--red);font-family:var(--mono);font-size:11px;padding:14px;border:1px solid var(--red);border-radius:8px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <span class="brand">SYNTHETIC<b>PULSE</b></span>
+    <a href="index.html">Home</a>
+    <a href="index.html#/pricing">Pricing</a>
+    <a href="index.html#/account">Account</a>
+    <a href="index.html#/academy">Academy</a>
+    <a href="trade.html">Cockpit</a>
+    <a href="history.html" class="on">History</a>
+  </div>
+
+  <h1>Trade history</h1>
+  <p class="sub">Your actual tradess, straight from the engine's ledger. Filter by period.</p>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-range="1d">Today</button>
+    <button class="tab" data-range="7d">Weekly</button>
+    <button class="tab" data-range="30d">1 Month</button>
+    <button class="tab" data-range="90d">3 Months</button>
+    <button class="tab" data-range="all">All time</button>
+  </div>
+  <div id="err" class="err" style="display:none"></div>
+  <div class="stats" id="stats"></div>
+  <div class="eq"><div class="l">CUMULATIVE EQUITY · YOUR ACCOUNT</div><canvas id="eq" width="1000" height="120"></canvas></div>
+  <div class="tblwrap"><table class="tbl">
+    <thead><tr><th>TIME</th><th>SYMBOL</th><th>SIDE</th><th>STAKE</th><th>ENTRY</th><th>EXIT</th><th>REASON</th><th>P&L</th><th>STATUS</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var AUTH_BASE = "https://sp-auth.onrender.com"; /* your sp-auth URL */
+var range = "1d", data = [];
+
+function $(id){ return document.getElementById(id); }
+function fmt(n,d){ if(n==null||isNaN(n)) return "—"; d=(d==null?2:d); return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function money(n){ return (n<0?"−":"+")+"$"+fmt(Math.abs(n)); }
+
+function session(){ return localStorage.getItem("sp_session"); }
+function cutoff(){
+  if(range === "all") return 0;
+  if(range === "1d"){
+    var d = new Date();
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+  var days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+  return Date.now() - days * 86400000;
+}
+
+function showError(m){ $("err").style.display="block"; $("err").textContent = m; }
+function hideError(){ $("err").style.display="none"; }
+
+async function load(){
+  hideError();
+  if(!session()){ showError("Connect Deriv first."); return; }
+  try{
+    var r = await fetch(AUTH_BASE + "/api/trade/history?range=" + range, {
+      headers: {"Authorization":"Bearer " + session()}
+    });
+    if(r.status === 401){ showError("Session expired — reconnect Deriv."); return; }
+    if(r.status === 403){ showError("Your seat isn't approved yet."); return; }
+    if(!r.ok){ showError("HTTP " + r.status); return; }
+    data = await r.json();
+    render();
+  } catch(e){ showError("Could not load history: " + e.message); }
+}
+
+function inRange(r){
+  var t = r.opened_at ? new Date(r.opened_at).getTime() : NaN;
+  if(isNaN(t)) return true;
+  return t >= cutoff();
+}
+
+function render(){
+  var rows = data.filter(inRange).slice().reverse();
+  var wins = 0, loss = 0, gw = 0, gl = 0, net = 0;
+  rows.forEach(function(r){
+    if(r.status !== "closed") return;
+    var p = Number(r.pnl) || 0;
+    net += p;
+    if(p > 0){ wins++; gw += p; } else { loss++; gl += -p; }
+  });
+  var closed = wins + loss;
+  var wr = closed ? Math.round(wins / closed * 100) : 0;
+  var pf = gl > 0 ? (gw / gl) : null;
+
+  $("stats").innerHTML =
+    '<div class="stat"><div class="l">TRADES</div><div class="v">'+rows.length+'</div></div>'+
+    '<div class="stat"><div class="l">WINS</div><div class="v up">'+wins+'</div></div>'+
+    '<div class="stat"><div class="l">LOSSES</div><div class="v down">'+loss+'</div></div>'+
+    '<div class="stat"><div class="l">WIN RATE</div><div class="v">'+wr+'%</div></div>'+
+    '<div class="stat"><div cl
