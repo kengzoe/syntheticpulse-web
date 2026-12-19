@@ -500,6 +500,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="nav-links">
       <a class="nav-link" data-route="home" href="#/home">Overview</a>
       <a class="nav-link" data-route="cockpit" href="#/cockpit">Live Cockpit</a>
+      <a class="nav-link" data-route="trade" href="#/trade">Trade</a>
       <a class="nav-link" data-route="pricing" href="#/pricing">Access</a>
       <a class="nav-link" data-route="account" href="#/account">Account</a>
       <a class="nav-link" data-route="academy" href="#/academy">Strategy</a>
@@ -515,6 +516,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         </button>
         <div id="nav-menu">
           <a href="#/cockpit">Live cockpit</a>
+          <a href="#/trade">Trade</a>
           <a href="#/account">Account &amp; Deriv</a>
           <a href="#/pricing">Manage seat</a>
           <div class="m-sep"></div>
@@ -528,6 +530,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="nav-panel">
   <a class="nav-link" data-route="home" href="#/home">Overview</a>
   <a class="nav-link" data-route="cockpit" href="#/cockpit">Live Cockpit</a>
+  <a class="nav-link" data-route="trade" href="#/trade">Trade</a>
   <a class="nav-link" data-route="pricing" href="#/pricing">Access</a>
   <a class="nav-link" data-route="account" href="#/account">Account</a>
   <a class="nav-link" data-route="academy" href="#/academy">Strategy</a>
@@ -726,6 +729,80 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="log-block">
           <div class="log-head"><span>Public ledger</span><span class="log-count" id="log-count">0 fills</span></div>
           <div class="log-scroll" id="trade-log"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- TRADE PORTION -->
+<div data-view="trade" id="view-trade">
+  <div class="wrap">
+    <section>
+      <div class="sec-head rv"><div class="ghost-num">04</div>
+        <div class="eyebrow">// Trade console</div>
+        <h2 class="sec-title">Command the engine. <span class="mut">Your account, your rules.</span></h2>
+        <p class="sec-sub">Select which linked Deriv account the engine trades, then Resume or Pause. Risk settings flow to the engine within ~60s.</p>
+      </div>
+
+      <!-- Gate: not signed in -->
+      <div id="trade-gate-signin" class="private-gate rv d1" style="display:none">
+        <h3>Sign in to command the engine</h3>
+        <p>The trade console is gated behind your SyntheticPulse login.</p>
+        <div class="hero-ctas" style="justify-content:center"><button class="btn btn-primary" id="trade-gate-signin-btn">Sign in →</button></div>
+      </div>
+
+      <!-- Gate: not linked -->
+      <div id="trade-gate-connect" class="private-gate rv d1" style="display:none">
+        <h3>Link your Deriv account</h3>
+        <p>Once linked, the trade console unlocks.</p>
+        <div class="hero-ctas" style="justify-content:center"><a class="btn btn-primary" href="#/account">Connect Deriv →</a></div>
+      </div>
+
+      <!-- Gate: pending seat -->
+      <div id="trade-gate-pending" class="private-gate rv d1" style="display:none">
+        <h3>Seat pending approval</h3>
+        <p>Your account is linked. The engine will trade once your seat is approved. Order <span class="ord" id="trade-gate-order">—</span>.</p>
+      </div>
+
+      <!-- Trade console (signed + linked) -->
+      <div id="trade-console" style="display:none">
+        <div class="card rv d1" style="margin-bottom:18px">
+          <div class="tier-banner live" id="trade-tier-banner"><b>●</b> <span id="trade-tier-text">Seat active.</span></div>
+          <h3 style="margin-bottom:6px">Engine account</h3>
+          <p style="margin-bottom:14px">Select which linked Deriv account the engine trades. Switching pauses trading until you press Resume.</p>
+          <div class="acct-accounts" id="trade-acct-list"></div>
+          <p class="inline-note" id="trade-acct-note"></p>
+        </div>
+
+        <div class="card rv d2" style="margin-bottom:18px">
+          <h3 style="margin-bottom:14px">Controls</h3>
+          <div class="ctl-row" style="margin-bottom:14px">
+            <button class="btn btn-start" id="trade-btn-resume">▶ Resume trades</button>
+            <button class="btn btn-stop" id="trade-btn-pause">❚❚ Pause</button>
+            <button class="btn btn-refresh" id="trade-btn-refresh">↻ Refresh</button>
+          </div>
+          <p class="sync" id="trade-sync">Last sync —</p>
+          <div class="tiles">
+            <div class="tile"><div class="tile-l">Account</div><div class="tile-v" id="trade-type">—</div></div>
+            <div class="tile"><div class="tile-l">Balance</div><div class="tile-v" id="trade-balance">—</div></div>
+            <div class="tile"><div class="tile-l">Daily P&L</div><div class="tile-v" id="trade-daily">—</div></div>
+            <div class="tile"><div class="tile-l">Open</div><div class="tile-v" id="trade-open">—</div></div>
+            <div class="tile"><div class="tile-l">Total P&L</div><div class="tile-v" id="trade-total">—</div></div>
+            <div class="tile"><div class="tile-l">Win rate</div><div class="tile-v" id="trade-winrate">—</div></div>
+          </div>
+        </div>
+
+        <div class="card rv d3">
+          <h3 style="margin-bottom:6px">Risk settings</h3>
+          <p style="margin-bottom:16px">These flow straight to the engine. A full stop-out costs exactly your risk % of balance. Changes apply within ~60s.</p>
+          <div class="risk-grid">
+            <div class="field"><label for="trade-risk-pct">Risk % / trade</label><input id="trade-risk-pct" type="number" min="0.1" max="10" step="0.1" value="1"></div>
+            <div class="field"><label for="trade-risk-max">Max open positions</label><input id="trade-risk-max" type="number" min="1" max="5" step="1" value="1"></div>
+            <div class="field"><label for="trade-risk-dloss">Daily loss limit %</label><input id="trade-risk-dloss" type="number" min="1" max="25" step="1" value="5"></div>
+          </div>
+          <div class="ctl-row"><button class="btn btn-primary" id="trade-risk-save">Save risk settings</button></div>
+          <p class="inline-note" id="trade-risk-note"></p>
         </div>
       </div>
     </section>
@@ -1076,8 +1153,8 @@ function initSupabase(){
 initSupabase();
 
 /* ═══════════ ROUTER ═══════════ */
-var VIEWS  = ["home","cockpit","pricing","account","academy"];
-var TITLES = { home:"SyntheticPulse — Edge, automated on Deriv Volatility Indices", cockpit:"Live Cockpit — SyntheticPulse", pricing:"Access — SyntheticPulse", account:"Account — SyntheticPulse", academy:"Strategy — SyntheticPulse" };
+var VIEWS  = ["home","cockpit","trade","pricing","account","academy"];
+var TITLES = { home:"SyntheticPulse — Edge, automated on Deriv Volatility Indices", cockpit:"Live Cockpit — SyntheticPulse", trade:"Trade — SyntheticPulse", pricing:"Access — SyntheticPulse", account:"Account — SyntheticPulse", academy:"Strategy — SyntheticPulse" };
 function currentRoute(){ var h = location.hash.replace("#/",""); return VIEWS.indexOf(h) >= 0 ? h : "home"; }
 function showView(v){
   $$("[data-view]").forEach(function(s){ s.classList.toggle("on", s.getAttribute("data-view") === v); });
@@ -1088,6 +1165,7 @@ function showView(v){
   sec.querySelectorAll(".rv").forEach(function(el, i){ setTimeout(function(){ el.classList.add("in"); }, 60 + i*45); });
   if(v === "cockpit") startCockpit();
   if(v === "account") renderAccount();
+  if(v === "trade") renderTradeConsole();
   Sound.route();
 }
 window.addEventListener("hashchange", function(){ showView(currentRoute()); });
@@ -1495,6 +1573,14 @@ function applyCockpitGates(){
   $("#gate-connect").style.display = (signedIn && !linked) ? "block" : "none";
   $("#gate-pending").style.display = (signedIn && linked && !approved) ? "block" : "none";
   $("#private-panel").style.display= (signedIn && linked) ? "block" : "none";
+  // Trade portion gates
+  var tgs=document.getElementById("trade-gate-signin"), tgc=document.getElementById("trade-gate-connect"), tgp=document.getElementById("trade-gate-pending"), tcon=document.getElementById("trade-console");
+  if(tgs) tgs.style.display = (!signedIn) ? "block" : "none";
+  if(tgc) tgc.style.display = (signedIn && !linked) ? "block" : "none";
+  if(tgp) tgp.style.display = (signedIn && linked && !approved) ? "block" : "none";
+  if(tcon) tcon.style.display = (signedIn && linked) ? "block" : "none";
+  if(tgp && signedIn && linked && !approved){ var to=document.getElementById("trade-gate-order"); if(to) to.textContent = lsGet("sp_last_order")||"—"; }
+  if(tcon) renderTradeConsole();
   var dis=!approved;
   ["btn-resume","btn-pause","risk-save"].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=dis; el.title=dis?"Awaiting seat approval":""; } });
   if(signedIn && linked && !approved){ $("#gate-order").textContent = lsGet("sp_last_order")||"—"; }
@@ -1555,6 +1641,30 @@ $("#risk-save").addEventListener("click", async function(){
   }catch(e){ $("#risk-note").textContent="Save failed: "+e.message; Sound.loss(); }
 });
 $("#btn-refresh").addEventListener("click", function(){ fetchPublicCockpit(); fetchPrivate(); toast("Refreshed"); });
+$("#trade-btn-resume").addEventListener("click", async function(){
+  if(!SP.member||!SP.primary) return;
+  try{ await sp.from("sp_members").update({is_active:true}).eq("user_id", SP.primary.deriv_loginid); toast("Resumed — engine watching for crossovers"); renderTradeConsole(); Sound.win(); }
+  catch(e){ toast("Resume failed: "+e.message); }
+});
+$("#trade-btn-pause").addEventListener("click", async function(){
+  if(!SP.member||!SP.primary) return;
+  try{ await sp.from("sp_members").update({is_active:false}).eq("user_id", SP.primary.deriv_loginid); toast("Paused — new entries stop within ~60s"); renderTradeConsole(); Sound.click(); }
+  catch(e){ toast("Pause failed: "+e.message); }
+});
+$("#trade-btn-refresh").addEventListener("click", function(){ renderTradeConsole(); toast("Refreshed"); });
+$("#trade-risk-save").addEventListener("click", async function(){
+  if(!SP.member||!SP.primary){ setT("trade-risk-note","Link a Deriv account first."); return; }
+  var rp=Math.min(10,Math.max(0.1,parseFloat($("#trade-risk-pct").value)||1));
+  var rm=Math.min(5,Math.max(1,parseInt($("#trade-risk-max").value)||1));
+  var rd=Math.min(25,Math.max(1,parseFloat($("#trade-risk-dloss").value)||5));
+  try{
+    var res = await sp.from("sp_members").update({risk_pct:rp,max_positions:rm,daily_loss_limit:rd}).eq("user_id", SP.primary.deriv_loginid);
+    if(res.error) throw res.error;
+    setT("trade-risk-note","<b>Saved.</b> Risk "+rp+"% · max "+rm+" · daily limit "+rd+"%. Applies within ~60s.");
+    toast("Risk settings saved"); Sound.win();
+  }catch(e){ setT("trade-risk-note","Save failed: "+e.message); Sound.loss(); }
+});
+$("#trade-gate-signin-btn").addEventListener("click", function(){ openAuth("pass"); });
 function acctType(id, mem){ if(mem && mem.account_type) return mem.account_type; return (id.indexOf("VR")===0||id.indexOf("DOT")===0) ? "demo" : "real"; }
 function renderEngineAccounts(){
   var host=document.getElementById("engine-acct-list"); if(!host) return;
@@ -1587,11 +1697,60 @@ async function selectEngineAccount(loginid){
   Sound.click();
 }
 function startCockpit(){
+  if(currentRoute()==="trade") renderTradeConsole();
   if(cockpitRunning) return; cockpitRunning=true;
   buildMarketTabs(); fitCanvas(mainCv);
   applyCockpitGates();
   fetchPublicCockpit(); fetchPrivate();
   cockpitInterval=setInterval(function(){ if(!document.hidden && currentRoute()==="cockpit"){ fetchPublicCockpit(); if(SP.uid&&SP.primary) fetchPrivate(); } }, 3000);
+}
+function renderTradeConsole(){
+  if(!SP_READY || !SP.uid || !SP.primary){ return; }
+  fetchPrivate().then(function(){
+    var mem=SP.member; if(!mem) return;
+    var trades=SP.trades||[];
+    var openCount=trades.filter(function(t){return t.status==="open";}).length;
+    var closed=trades.filter(function(t){return t.status==="closed";});
+    var wins=closed.filter(function(t){return (Number(t.pnl)||0)>0;}).length;
+    var totalPnl=closed.reduce(function(s,t){return s+(Number(t.pnl)||0);},0);
+    var winRate=closed.length?Math.round(wins/closed.length*100):0;
+    var loginid=SP.primary.deriv_loginid;
+    var type=mem.account_type?mem.account_type.toUpperCase():"—";
+    var paused=mem.is_active===false;
+    var tb=document.getElementById("trade-tier-banner"), tt=document.getElementById("trade-tier-text");
+    if(tb){ tb.className="tier-banner "+(paused?"pending":"live"); tt.textContent=(SP.tier||"").toUpperCase()+" seat "+(paused?"paused":"active")+" — engine trading "+esc(loginid)+"."; }
+    setT("trade-type", type);
+    setT("trade-balance", "$"+fmt(mem.balance));
+    setT("trade-daily", money(Number(mem.daily_pnl)||0));
+    var d=document.getElementById("trade-daily"); if(d) d.className="tile-v "+(Number(mem.daily_pnl)>=0?"up":"down");
+    setT("trade-open", openCount+" / "+(mem.max_positions||1));
+    setT("trade-total", money(totalPnl));
+    var t=document.getElementById("trade-total"); if(t) t.className="tile-v "+(totalPnl>=0?"up":"down");
+    setT("trade-winrate", winRate+"%");
+    setT("trade-sync", "Last sync "+new Date().toISOString().substring(11,19)+" UTC · "+esc(loginid));
+    setT("trade-risk-pct", String(mem.risk_pct!=null?mem.risk_pct:1));
+    setT("trade-risk-max", String(mem.max_positions!=null?mem.max_positions:1));
+    setT("trade-risk-dloss", String(mem.daily_loss_limit!=null?mem.daily_loss_limit:5));
+    var rp=document.getElementById("trade-btn-resume"), pp=document.getElementById("trade-btn-pause");
+    if(rp) rp.style.display = paused ? "" : "none";
+    if(pp) pp.style.display = paused ? "none" : "";
+    renderTradeAcctList();
+  });
+}
+function renderTradeAcctList(){
+  var host=document.getElementById("trade-acct-list"); if(!host) return;
+  host.innerHTML="";
+  if(!SP.links.length){ host.innerHTML='<p class="sub" style="margin:0">No linked accounts.</p>'; return; }
+  SP.links.forEach(function(l){
+    var mem=SP.member && SP.member.user_id===l.deriv_loginid ? SP.member : null;
+    var type=acctType(l.deriv_loginid, mem);
+    var b=document.createElement("button");
+    b.className="acct"; b.style.cursor="pointer"; b.style.textAlign="left"; b.style.width="100%";
+    b.innerHTML='<div class="acct-top"><span class="badge '+(type==="demo"?"demo":"real")+'">'+(type==="demo"?"DEMO":"REAL")+'</span><span class="acct-id">'+esc(l.deriv_loginid)+'</span></div>'+
+      '<div class="bal" style="font-size:13px;color:'+(l.is_primary?"var(--green)":"var(--dim)")+'">'+(l.is_primary?"● ENGINE TRADES THIS":"tap to select")+'</div>';
+    b.addEventListener("click", function(){ selectEngineAccount(l.deriv_loginid); });
+    host.appendChild(b);
+  });
 }
 window.addEventListener("resize", function(){ if(currentRoute()==="cockpit") redrawChart(); });
 function setZoom(n){ visibleCount=Math.max(30,Math.min(200,Math.round(n))); var l=document.getElementById("zoom-lbl"); if(l) l.textContent=String(visibleCount); redrawChart(); }
