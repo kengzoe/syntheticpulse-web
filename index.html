@@ -152,6 +152,13 @@ section{position:relative;padding:84px 0}
 .rule-list li{display:flex;gap:11px;align-items:baseline;font-size:13.5px;color:var(--ink);line-height:1.6}
 .rule-list li::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;margin-top:8px}
 .rule-list b{font-family:var(--mono);color:var(--cyan);font-weight:600;font-size:12.5px}
+.spec{display:flex;flex-direction:column;margin-top:6px}
+.spec-row{padding:13px 0;border-top:1px solid var(--line)}
+.spec-row:first-child{border-top:none;padding-top:2px}
+.spec-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;margin-bottom:5px}
+.spec-v{font-size:13px;color:var(--muted);line-height:1.6}
+.spec-v b{color:var(--ink);font-weight:700}
+.spec-v em{font-style:normal;color:var(--green);font-family:var(--mono);font-weight:600;font-size:12px}
 .statbar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:48px}
 .stat{background:var(--panel);padding:22px 24px}
 .stat-n{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--green);text-shadow:0 0 16px rgba(22,199,132,.35);font-variant-numeric:tabular-nums}
@@ -548,7 +555,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div>
         <div class="pill rv"><span class="pdot"></span>Live · 6 markets · cloud-resident</div>
         <h1 class="h1 rv d1">Edge, automated.<br><span class="signal">Your Deriv account is the terminal.</span></h1>
-        <p class="sub rv d2">SyntheticPulse is a cloud-resident volatility engine that scans all six Deriv 1-second synthetic indices in parallel, identifies structural trend shifts via multi-timeframe EMA crossovers, and books trades sized to your account balance with hard risk bounds. <b>No signals. No martingale. No middleman.</b></p>
+        <p class="sub rv d2">Where <b>precision meets automation.</b> SyntheticPulse watches all six Deriv 1-second volatility markets at once, reads structural trend shifts through multi-timeframe EMA crossovers, and executes — sizing every trade to your balance, fencing it with hard risk bounds. It never blinks, never hesitates, never doubles down. <b>No signals. No martingale. No middleman.</b></p>
         <div class="hero-ctas rv d2">
           <a class="btn btn-primary" href="#/cockpit">Watch it live →</a>
           <button class="btn btn-ghost" id="hero-signin">Sign in to route trades</button>
@@ -585,17 +592,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
           </div>
         </div>
         <div class="hero-side">
-          <h3>The rule set, in plain math.</h3>
-          <p>Every trade the engine takes is a deterministic function of the last 50 candles. No discretion, no override, no "it felt right."</p>
-          <ul class="rule-list">
-            <li>Entry fires only when <b>EMA-9 crosses EMA-21</b> and price is on the correct side of <b>EMA-50</b></li>
-            <li>Stop sits at <b>2×ATR(14)</b>, target at <b>3×ATR</b>, recalculated on every candle close</li>
-            <li>Hard <b>30-candle timeout</b> if neither level is touched</li>
-            <li>Stake = <b>risk % × balance</b>, so risk per trade stays constant across equity swings</li>
-            <li>Trades booked as <b>Multiplier contracts</b> on the Options-platform (DOT) wallet</li>
-          </ul>
+  <h3>Built on rules. Driven by data.</h3>
+  <p>Every trade follows a predefined set of mathematical conditions — no guesswork, no emotion, no manual interference.</p>
+  <div class="spec">
+    <div class="spec-row"><div class="spec-k">Entry</div><div class="spec-v">Triggered when <em>EMA 9</em> crosses <em>EMA 21</em>, confirmed against <em>EMA 50</em>.</div></div>
+    <div class="spec-row"><div class="spec-k">Stop &amp; Target</div><div class="spec-v">Stop <em>2× ATR(14)</em> · Target <em>3× ATR</em> · recalculated every candle close.</div></div>
+    <div class="spec-row"><div class="spec-k">Timeout</div><div class="spec-v">Positions auto-close after <em>30 candles</em> if neither level is touched.</div></div>
+    <div class="spec-row"><div class="spec-k">Risk</div><div class="spec-v">Size = fixed <em>risk %</em> of balance — exposure stays constant as equity moves.</div></div>
+    <div class="spec-row"><div class="spec-k">Execution</div><div class="spec-v">Booked automatically through your connected <b>Deriv</b> account.</div></div>
+  </div>
         </div>
-      </div>
     </div>
     <div class="statbar rv">
       <div class="stat"><div class="stat-n">6</div><div class="stat-l">Markets watched</div></div>
@@ -813,15 +819,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="eyebrow">// Founding access</div>
         <h2 class="sec-title">Lock your seat <span class="mut">while we're early.</span></h2>
         <p class="sec-sub">Founding rates lock at checkout and rise once the initial cohort fills. Every tier ships the same engine — the difference is how long you keep the rate. Pay by card or by USDT on Tron (TRC20).</p></div>
-      <div class="found-banner rv">🚀 <span><b>Founding launch.</b> $2 sanity check, $40/mo Operator, $100 lifetime Institution. No markup baked into your trades.</span></div>
+      <div class="found-banner rv">🚀 <span><b>Founding launch.</b> $5 sanity check, $40/mo Operator, $100 lifetime Institution. No markup baked into your trades.</span></div>
       <div class="price-grid">
         <div class="price-card test rv">
           <div class="pc-tag">Test the rail</div><div class="pc-name">Sanity check</div>
-          <div class="pc-price-row"><span class="pc-price">$2</span></div>
+          <div class="pc-price-row"><span class="pc-price">$5</span></div>
           <div class="pc-per">One-time · verify checkout &amp; connect</div>
           <div class="pc-lock">Full cockpit access</div>
           <ul class="pc-feats"><li>Private cockpit &amp; live balance sync</li><li>Risk sizer unlocked</li><li>Demo-only routing until you flip it</li></ul>
-          <button class="buy-btn" data-plan="test">Checkout $2 →</button>
+          <button class="buy-btn" data-plan="test">Checkout $5 →</button>
         </div>
         <div class="price-card rv d1">
           <div class="pc-name">Operator</div>
