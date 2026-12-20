@@ -1682,16 +1682,35 @@ async function fetchPrivate(){
     renderStats();
   }catch(e){ showErr("Private panel: "+e.message); }
 }
-$("#btn-pause").addEventListener("click", async function(){
-  if(!SP.member||!SP.primary) return;
-  try{ await sp.from("sp_members").update({is_active:false}).eq("user_id", SP.primary.deriv_loginid); toast("Paused — new entries stop within ~60s"); await fetchPrivate(); Sound.click(); }
-  catch(e){ toast("Pause failed: "+e.message); }
-});
-$("#btn-resume").addEventListener("click", async function(){
-  if(!SP.member||!SP.primary) return;
-  try{ await sp.from("sp_members").update({is_active:true}).eq("user_id", SP.primary.deriv_loginid); toast("Resumed — engine watching for crossovers"); await fetchPrivate(); Sound.win(); }
-  catch(e){ toast("Resume failed: "+e.message); }
-});
+/* FIXED RESUME/PAUSE — verifies the database actually changed */
+  async function setSeatState(active) {
+    if (!SP.member || !SP.primary) {
+      toast("Please connect your Deriv account first.");
+      return;
+    }
+    try {
+      var r = await sp.from("sp_members")
+        .update({ is_active: active })
+        .eq("user_id", SP.primary);
+      
+      if (r.error) throw r.error;
+      
+      // CRITICAL CHECK: Did a row actually update?
+      if (!r.data || r.data.length === 0) {
+        throw new Error("No matching account found. Try re-syncing.");
+      }
+      
+      // Force local state update so UI doesn't flicker
+      SP.member.is_active = active;
+      renderAccount();
+      toast(active ? "Resumed — engine watching for crossovers" : "Paused");
+    } catch (e) {
+      toast("Update failed: " + e.message);
+    }
+  }
+
+  $("#btn-pause").addEventListener("click", function () { setSeatState(false); });
+  $("#btn-resume").addEventListener("click", function () { setSeatState(true); });
 $("#risk-save").addEventListener("click", async function(){
   if(!SP.member||!SP.primary){ $("#risk-note").textContent="Link a Deriv account first."; return; }
   var rp=Math.min(10,Math.max(0.1,parseFloat($("#risk-pct").value)||1));
