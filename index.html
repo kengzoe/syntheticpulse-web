@@ -1685,7 +1685,8 @@ async function fetchPrivate(){
 /* FIXED RESUME/PAUSE — writes the member row, verifies with .select() */
   async function setSeatState(active){
     if(!SP.uid){ openAuth("pass"); return; }
-    var sel = SP.primary || (SP.links && SP.links[0] && SP.links[0].deriv_loginid);
+    var sel = (SP.primary && SP.primary.deriv_loginid) ||
+          (SP.links && SP.links[0] && SP.links[0].deriv_loginid);
     if(!sel){ toast("No linked account — re-sync first."); return; }
     try{
       var r = await sp.from("sp_members")
@@ -1696,6 +1697,8 @@ async function fetchPrivate(){
       if(!r.data || r.data.length === 0) throw new Error("RLS_BLOCKED");
       SP.member = Object.assign(SP.member || {}, { is_active: active });
       renderAccount();
+      if(typeof fetchPrivate === "function") await fetchPrivate();
+if(typeof renderTradeConsole === "function") renderTradeConsole();
       toast(active ? "Resumed — engine watching for crossovers" : "Paused");
     }catch(e){
       toast("Update failed: " + (e.message === "RLS_BLOCKED"
@@ -1718,14 +1721,10 @@ $("#risk-save").addEventListener("click", async function(){
 });
 $("#btn-refresh").addEventListener("click", function(){ fetchPublicCockpit(); fetchPrivate(); toast("Refreshed"); });
 $("#trade-btn-resume").addEventListener("click", async function(){
-  if(!SP.member||!SP.primary) return;
-  try{ await sp.from("sp_members").update({is_active:true}).eq("user_id", SP.primary.deriv_loginid); toast("Resumed — engine watching for crossovers"); renderTradeConsole(); Sound.win(); }
-  catch(e){ toast("Resume failed: "+e.message); }
+  await setSeatState(true);
 });
 $("#trade-btn-pause").addEventListener("click", async function(){
-  if(!SP.member||!SP.primary) return;
-  try{ await sp.from("sp_members").update({is_active:false}).eq("user_id", SP.primary.deriv_loginid); toast("Paused — new entries stop within ~60s"); renderTradeConsole(); Sound.click(); }
-  catch(e){ toast("Pause failed: "+e.message); }
+  await setSeatState(false);
 });
 $("#trade-btn-refresh").addEventListener("click", function(){ renderTradeConsole(); toast("Refreshed"); });
 $("#trade-risk-save").addEventListener("click", async function(){
