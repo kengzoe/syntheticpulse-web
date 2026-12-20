@@ -1886,7 +1886,7 @@ function setZoom(n){ visibleCount=Math.max(30,Math.min(200,Math.round(n))); visi
 })();
 
 /* ═══════════ CHECKOUT (card + USDT TRC20) ═══════════ */
-var PLANS = { test:{name:"Sanity check",price:2}, operator:{name:"Operator",price:40}, institution:{name:"Institution",price:100} };
+var PLANS = { test:{name:"Sanity check",price:5}, operator:{name:"Operator",price:40}, institution:{name:"Institution",price:100} };
 var coModal=$("#co-modal"), coFormView=$("#co-form-view"), coSuccessView=$("#co-success-view");
 var coPlanName=$("#co-plan-name"), coPlanPrice=$("#co-plan-price"), coContact=$("#co-contact"), coCheck=$("#co-check");
 var coOrderCode=$("#co-order-code"), coPaidNote=$("#co-paid-note"), coSvTitle=$("#co-sv-title"), coSvSub=$("#co-sv-sub"), coSvMeta=$("#co-sv-meta");
@@ -1917,7 +1917,6 @@ function openCheckout(plan){
   coPlanName.textContent=PLANS[plan].name; coPlanPrice.textContent="$"+PLANS[plan].price;
   $("#co-amt").textContent=PLANS[plan].price;
   $("#co-addr").textContent=USDT_ADDR;
-  $("#co-txid").value=""; coCheck.checked=false;
   setPayMethod("crypto"); ensureQR();
   $("#co-lede").innerHTML = SP.uid
     ? '<b>Founding checkout.</b> Your order attaches to your signed-in account ('+esc(SP.email||SP.name)+').'
