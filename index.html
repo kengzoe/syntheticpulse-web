@@ -1932,8 +1932,16 @@ document.addEventListener("keydown", function(e){ if(!coModal.classList.contains
 $("#co-copy-addr").addEventListener("click", function(){ copyText(USDT_ADDR, function(){ Sound.click(); toast("Address copied · TRC20 only"); }); });
 function validateCheckout(){
   var contact=coContact.value.trim();
-  if(!EMAIL_RE.test(contact)&&!TG_RE.test(contact)){ coContact.style.borderColor="#EA3943"; coContact.focus(); toast("Enter a valid email or @handle"); return null; }
-  coContact.style.borderColor="";
+  var txidEl=document.getElementById("co-txid");
+  var txid=txidEl?txidEl.value.trim():"";
+  if(!EMAIL_RE.test(contact)&&!TG_RE.test(contact)){
+    coContact.style.borderColor="var(--red)";
+    toast("Enter a valid email or Telegram handle"); return "";
+  }
+  if(!txid){
+    if(txidEl) txidEl.style.borderColor="var(--red)";
+    toast("Paste your TXID so we can verify on-chain"); return "";
+  }
   return contact;
 }
 async function persistOrder(rec){
