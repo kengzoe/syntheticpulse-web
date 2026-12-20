@@ -1799,10 +1799,14 @@ async function fetchPrivate(){
     var closed = trades.filter(function(t){return t.status==="closed";});
     var wins = closed.filter(function(t){return (Number(t.pnl)||0)>0;}).length;
     var totalPnl = closed.reduce(function(s,t){return s+(Number(t.pnl)||0);},0);
+    var todayUtc = new Date().toISOString().slice(0,10);
+    var dailyPnl = closed
+      .filter(function(t){ return String(t.closed_at || "").slice(0,10) === todayUtc; })
+      .reduce(function(s,t){ return s + (Number(t.pnl)||0); }, 0);
     var winRate = closed.length ? Math.round(wins/closed.length*100) : 0;
     $("#my-type").textContent = mem.account_type ? mem.account_type.toUpperCase() : "—";
     $("#my-balance").textContent = "$"+fmt(mem.balance);
-    $("#my-daily").textContent = money(Number(mem.daily_pnl)||0); $("#my-daily").className="tile-v "+(Number(mem.daily_pnl)>=0?"up":"down");
+    $("#my-daily").textContent = money(dailyPnl); $("#my-daily").className="tile-v "+(Number(mem.daily_pnl)>=0?"up":"down");
     $("#my-open").textContent = openCount+" / "+(mem.max_positions||1);
     $("#my-total").textContent = money(totalPnl); $("#my-total").className="tile-v "+(totalPnl>=0?"up":"down");
     $("#my-winrate").textContent = winRate+"%";
@@ -1921,7 +1925,7 @@ function startCockpit(){
   buildMarketTabs(); fitCanvas(mainCv);
   applyCockpitGates();
   fetchPublicCockpit(); fetchPrivate();
-  cockpitInterval=setInterval(function(){ if(!document.hidden && currentRoute()==="cockpit"){ fetchPublicCockpit(); if(SP.uid&&SP.primary) fetchPrivate(); } }, 3000);
+  cockpitInterval=setInterval(function(){ if(!document.hidden && currentRoute()==="cockpit"){ fetchPublicCockpit(); if(SP.uid&&SP.primary) fetchPrivate(); } }, 15000);
 }
 function renderTradeConsole(){
   if(!SP_READY || !SP.uid || !SP.primary){ return; }
@@ -1931,17 +1935,19 @@ function renderTradeConsole(){
     var openCount=trades.filter(function(t){return t.status==="open";}).length;
     var closed=trades.filter(function(t){return t.status==="closed";});
     var wins=closed.filter(function(t){return (Number(t.pnl)||0)>0;}).length;
-    var totalPnl=closed.reduce(function(s,t){return s+(Number(t.pnl)||0);},0);
+    var totalPnl=closed.reduce(function(s,t){return s+(Number(t.pnl)||0)},0);
+    var todayUtc=new Date().toISOString().slice(0,10);
+    var tradeDaily=closed.filter(function(t){return String(t.closed_at||"").slice(0,10)===todayUtc}).reduce(function(s,t){return s+(Number(t.pnl)||0)},0);
     var winRate=closed.length?Math.round(wins/closed.length*100):0;
     var loginid=SP.primary.deriv_loginid;
     var type=mem.account_type?mem.account_type.toUpperCase():"—";
     var paused=mem.is_active===false;
     var tb=document.getElementById("trade-tier-banner"), tt=document.getElementById("trade-tier-text");
-    if(tb){ tb.className="tier-banner "+(paused?"pending":"live"); tt.textContent=(SP.tier||"").toUpperCase()+" seat "+(paused?"paused":"active")+" — engine trading "+esc(loginid)+"."; }
+    if(tb){ tb.className="tier-banner "+(paused?"pending":"live"); }
     setT("trade-type", type);
     setT("trade-balance", "$"+fmt(mem.balance));
-    setT("trade-daily", money(Number(mem.daily_pnl)||0));
-    var d=document.getElementById("trade-daily"); if(d) d.className="tile-v "+(Number(mem.daily_pnl)>=0?"up":"down");
+    setT("trade-daily", money(tradeDaily));
+    var d=document.getElementById("trade-daily"); if(d) d.className=(tradeDaily>=0?"tile-v up":"tile-v down");
     setT("trade-open", openCount+" / "+(mem.max_positions||1));
     setT("trade-total", money(totalPnl));
     var t=document.getElementById("trade-total"); if(t) t.className="tile-v "+(totalPnl>=0?"up":"down");
