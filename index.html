@@ -1612,6 +1612,7 @@ function startOAuth(mode){
     var stB=crypto.getRandomValues(new Uint8Array(16)), state="";
     for(var j=0;j<stB.length;j++) state+=stB[j].toString(16).padStart(2,"0");
     sessionStorage.setItem("sp_pkce_verifier", verifier); sessionStorage.setItem("sp_oauth_state", state);
+    sessionStorage.setItem("sp_oauth_uid", SP.uid);
     var p=new URLSearchParams({ response_type:"code", client_id:CLIENT_ID, redirect_uri:REDIRECT_URI, scope:"trade", state:state, code_challenge:challenge, code_challenge_method:"S256" });
     if(mode==="signup"){ p.set("prompt","registration"); p.set("t",AFFILIATE_T); p.set("utm_medium","affiliate"); p.set("utm_campaign","syntheticpulse"); }
     location.assign(AUTH_URL + "?" + p.toString());
