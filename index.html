@@ -2834,6 +2834,74 @@ window.SP_BOOTED = true;
   fetchPrivate=async function(){ await _fp5(); stats5(); };
   setInterval(function(){ if(!document.hidden) stats5(); },10000);
 })();
+/* ══════════ SP-FIX v6 · session ownership, clean sign-out, consistent seat copy ══════════ */
+(function(){
+  function el6(id){ return document.getElementById(id); }
+  function rebind6(id,fn){ var b=el6(id); if(!b) return;
+    var c=b.cloneNode(true); b.parentNode.replaceChild(c,b); c.addEventListener("click",fn); }
+
+  /* 1 · sign-out must kill the Deriv session too */
+  rebind6("menu-signout", async function(){
+    var tok=null; try{ tok=localStorage.getItem("sp_session"); }catch(e){}
+    if(tok){ try{ await fetch(AUTH_BASE+"/auth/logout",{method:"POST",
+        headers:{"Authorization":"Bearer "+tok}}); }catch(e){} }
+    try{ localStorage.removeItem("sp_session"); localStorage.removeItem("sp_session_expires"); }catch(e){}
+    try{ await sp.auth.signOut(); }catch(e){}
+    toast("Signed out — Deriv session cleared");
+    location.hash="#/home"; location.reload();
+  });
+
+  /* 2 · stale/foreign Deriv token self-heal */
+  function staleNote(){
+    var host=el6("acc-accounts"); if(!host||el6("sp-stale-note")) return;
+    var d=document.createElement("div"); d.id="sp-stale-note";
+    d.style.cssText="margin:0 0 12px;padding:11px 13px;border-radius:10px;border:1px solid rgba(242,163,60,.45);color:var(--amber);font-family:var(--mono);font-size:10.5px;line-height:1.6";
+    d.innerHTML="This browser held a Deriv session owned by a different user. It was cleared for your privacy. ";
+    var b=document.createElement("button"); b.textContent="Connect my Deriv";
+    b.style.cssText="margin-left:6px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 9px;cursor:pointer;font-family:var(--mono);font-size:10px";
+    b.onclick=function(){ startOAuth("link"); };
+    d.appendChild(b); host.parentNode.insertBefore(d,host);
+  }
+  setInterval(async function(){
+    if(document.hidden||!SP.uid) return;
+    var tok=null; try{ tok=localStorage.getItem("sp_session"); }catch(e){}
+    if(!tok) return;
+    try{
+      var r=await fetch(AUTH_BASE+"/api/me",{cache:"no-store",
+        headers:{"Authorization":"Bearer "+tok,"X-SP-User-Id":SP.uid}});
+      if(r.status===401||r.status===403){
+        localStorage.removeItem("sp_session"); localStorage.removeItem("sp_session_expires");
+        SP.member=null; SP.trades=[]; SP.accounts=[]; SP.links=[]; SP.primary=null; SP.linked=false;
+        staleNote(); await refreshAuthUI();
+      }
+    }catch(e){}
+  },20000);
+
+  /* 3 · one consistent seat story (no more pending-vs-approved clash) */
+  function copyFix(){
+    var ban=el6("priv-tier-banner"), bt=el6("priv-tier-text");
+    var guest=!SP.canTrade;
+    var paused=SP.member&&SP.member.is_active===false;
+    if(ban&&bt){
+      if(guest){ ban.className="tier-banner pending";
+        bt.textContent="Read-only seat — balances are live. The bot starts once your seat is approved."; }
+      else if(paused){ ban.className="tier-banner pending";
+        bt.textContent="Seat approved but paused — resume to let the engine trade."; }
+      else { ban.className="tier-banner live";
+        bt.textContent=(SP.tier||"").toUpperCase()+" seat active — engine trading "+(SP.primary||""); }
+    }
+    var go=el6("gate-order");
+    if(go){ go.style.display="block"; go.style.marginTop="8px";
+      go.textContent=guest?"Read-only: balances are live, the bot needs a paid seat.":""; }
+    var gp=el6("gate-pending");
+    if(gp&&gp.style.display!=="none"&&!guest) gp.style.display="none";
+  }
+  var _fp6=fetchPrivate;
+  fetchPrivate=async function(){ await _fp6(); copyFix(); };
+  var _ra6=refreshAuthUI;
+  refreshAuthUI=async function(){ await _ra6(); copyFix(); };
+  setInterval(function(){ if(!document.hidden) copyFix(); },10000);
+})();
 })();
 </script>
 </body>
