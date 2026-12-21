@@ -2772,6 +2772,37 @@ window.SP_BOOTED = true;
   fetchPrivate=async function(){ await _fp3(); fixStats(); };
   setInterval(function(){ if(!document.hidden) fixStats(); },12000);
 })();
+/* ══════════ SP-FIX v4 · ledger shows exact P&L, hides quarantined rows ══════════ */
+(function(){
+  function el4(id){ return document.getElementById(id); }
+  function m4(n){ var v=Number(n)||0;
+    return (v<0?"−":"+")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function hm4(d){ function p(n){ return String(n).padStart(2,"0"); }
+    return p(d.getUTCHours())+":"+p(d.getUTCMinutes()); }
+  renderPublicLog=function(){
+    var host=el4("trade-log"); if(!host) return;
+    var list=(latestPublicTrades||[]).filter(function(t){ return t.reason!=="legacy_quarantine"; }).slice(0,40);
+    var cnt=el4("log-count"); if(cnt) cnt.textContent=list.length+" shown";
+    host.innerHTML="";
+    if(!list.length){
+      host.innerHTML='<div class="log-empty">No closed trades yet — the ledger fills as the engine books exits.</div>';
+      return;
+    }
+    list.forEach(function(t){
+      var d=t.t?new Date(t.t):null, pnl=Number(t.pnl)||0;
+      var col=pnl>0?"var(--green)":(pnl<0?"var(--red)":"var(--muted)");
+      var el=document.createElement("div"); el.className="trow";
+      el.style.gridTemplateColumns="44px 62px 42px 1fr 86px";
+      el.innerHTML='<span class="ttime">'+(d?hm4(d):"—")+'</span>'
+        +'<span class="tsym">'+String(t.symbol||"").replace(/</g,"&lt;")+'</span>'
+        +'<span class="tside" style="color:'+(t.direction==="UP"?"var(--green)":"var(--red)")+'">'
+          +String(t.direction||"").replace(/</g,"&lt;")+'</span>'
+        +'<span class="treason">'+String(t.reason||"").replace(/</g,"&lt;")+'</span>'
+        +'<span style="font-family:var(--mono);font-size:10px;font-weight:600;color:'+col+'">'+m4(pnl)+'</span>';
+      host.appendChild(el);
+    });
+  };
+})();
 })();
 </script>
 </body>
