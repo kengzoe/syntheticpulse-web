@@ -2751,6 +2751,27 @@ window.SP_BOOTED = true;
   setInterval(function(){ if(!document.hidden){ pollBalanceError(); syncLinkUI(); } },15000);
   setTimeout(function(){ syncLinkUI(); pollBalanceError(); },1500);
 })();
+/* ══════════ SP-FIX v3 · truthful P&L tiles ══════════ */
+(function(){
+  function m2(n){ return (n<0?"-":"+")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function fixStats(){
+    if(!SP.trades) return;
+    var closed=SP.trades.filter(function(t){
+      return t.status==="closed" && t.exit_reason!=="legacy_quarantine"; });
+    var today=new Date().toISOString().slice(0,10);
+    var daily=closed.filter(function(t){ return String(t.closed_at||"").slice(0,10)===today; })
+                    .reduce(function(s,t){ return s+(Number(t.pnl)||0); },0);
+    var total=closed.reduce(function(s,t){ return s+(Number(t.pnl)||0); },0);
+    var wins=closed.filter(function(t){ return Number(t.pnl)>0; }).length;
+    var wr=closed.length?Math.round(wins/closed.length*100):0;
+    function set(id,v){ var e=document.getElementById(id); if(e) e.textContent=v; }
+    set("my-daily",m2(daily)); set("my-total",m2(total)); set("my-winrate",wr+"%");
+    set("trade-daily",m2(daily)); set("trade-total",m2(total)); set("trade-winrate",wr+"%");
+  }
+  var _fp3=fetchPrivate;
+  fetchPrivate=async function(){ await _fp3(); fixStats(); };
+  setInterval(function(){ if(!document.hidden) fixStats(); },12000);
+})();
 })();
 </script>
 </body>
