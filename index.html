@@ -2931,15 +2931,17 @@ window.SP_BOOTED = true;
     });
   }
   function captionConsole(){
-    ["my-type","trade-type"].forEach(function(id){
-      var e=document.getElementById(id); if(!e) return;
-      var v=(e.textContent||"").trim();
-      if(v && v.indexOf("OPTIONS")<0) e.textContent=v+" · OPTIONS";
-    });
-    ["my-balance","trade-balance"].forEach(function(id){
+    var tb=["my-balance","trade-balance"], tt=["my-type","trade-type"];
+    if(!SP.member){
+      tt.forEach(function(id){ var e=document.getElementById(id); if(e) e.textContent="—"; });
+      document.querySelectorAll(".sp-wcap").forEach(function(n){ n.remove(); });
+      tb.forEach(function(id){ var e=document.getElementById(id); if(e) delete e.dataset.cap; });
+      return;
+    }
+    tb.forEach(function(id){
       var e=document.getElementById(id); if(!e||e.dataset.cap) return;
       e.dataset.cap="1";
-      var s=document.createElement("small");
+      var s=document.createElement("small"); s.className="sp-wcap";
       s.style.cssText="display:block;margin-top:4px;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase";
       s.textContent="Options wallet";
       e.parentNode.appendChild(s);
