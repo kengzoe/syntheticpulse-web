@@ -2268,6 +2268,402 @@ try {
   var hv=document.getElementById("view-home"); if(hv) hv.classList.add("on");
 }
 window.SP_BOOTED = true;
+/* ══════════ SP-FIX v1 · linking truth, live balances, fast controls, guest gate, telemetry ══════════ */
+(function(){
+  var FIX={balTimer:null,telTimer:null,watch:null,warm:null,lastOk:0,fails:0,busySeat:false,busySwitch:false};
+  function el(id){ return document.getElementById(id); }
+  function txt(id,v){ var e=el(id); if(e) e.textContent=v; }
+  function fn(n){ return typeof window[n]==="function"?window[n]:null; }
+  function call(n){ try{ var f=(typeof eval(n)==="function")?eval(n):null; if(f) f(); }catch(e){} }
+  function money2(n){ return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+  function api(url,opts,ms){
+    var c=new AbortController(), t=setTimeout(function(){ c.abort(); }, ms||12000);
+    opts=opts||{}; opts.signal=c.signal; opts.cache="no-store";
+    return fetch(url,opts).then(function(r){ clearTimeout(t); return r; },
+      function(e){ clearTimeout(t); throw e; });
+  }
+  function authHdr(tok){ return {"Authorization":"Bearer "+tok,"Content-Type":"application/json","X-SP-User-Id":SP.uid||""}; }
+
+  /* ── 1 · TRUTHFUL LINK STATE ───────────────────────────────── */
+  SP.linked=false; SP.reachable=true; SP.canTrade=false;
+  function linkBanner(){
+    var host=el("acc-accounts"); if(!host) return;
+    var old=el("sp-link-state"); if(old) old.remove();
+    var d=document.createElement("div"); d.id="sp-link-state";
+    d.style.cssText="margin:0 0 14px;padding:12px 14px;border-radius:10px;font-family:var(--mono);font-size:11px;line-height:1.6;border:1px solid var(--line)";
+    if(!SP.uid){ return; }
+    if(!SP.reachable){
+      d.style.borderColor="rgba(234,57,67,.45)"; d.style.color="var(--red)";
+      d.innerHTML="DERIV UNREACHABLE — nothing is marked linked. <button id='sp-retry-link' style='margin-left:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 9px;cursor:pointer;font-family:var(--mono);font-size:10px'>Retry</button>";
+    }else if(!SP.linked){
+      d.style.borderColor="rgba(242,163,60,.45)"; d.style.color="var(--amber)";
+      d.innerHTML="NO DERIV ACCOUNT LINKED — create one through SyntheticPulse (tagged to our partner ID). <button id='sp-create-deriv' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Create Deriv account</button>";
+    }else{
+      d.style.borderColor="rgba(22,199,132,.4)"; d.style.color="var(--green)";
+      d.innerHTML="DERIV VERIFIED ✓ — accounts confirmed live with Deriv.";
+    }
+    host.parentNode.insertBefore(d,host);
+    var r=el("sp-retry-link"); if(r) r.onclick=function(){ pullAccounts(true); };
+    var c=el("sp-create-deriv"); if(c) c.onclick=function(){ startOAuth("signup"); };
+  }
+
+  renderLinkedAccounts=function(){
+    var host=el("acc-accounts"); if(!host) return;
+    host.innerHTML="";
+    if(!SP.uid){ linkBanner(); return; }
+    if(!SP.links || !SP.links.length){
+      host.innerHTML='<p class="sub" style="color:var(--muted);font-size:13px">No Deriv account linked yet.</p>';
+      linkBanner(); return;
+    }
+    SP.links.forEach(function(l){
+      var mem=(SP.accounts||[]).filter(function(a){ return a.account_id===l.deriv_loginid; })[0];
+      var demo=String(l.deriv_loginid).indexOf("DOT")===0||String(l.deriv_loginid).indexOf("DEMO")===0;
+      var bal=mem?mem.balance:null;
+      var d=document.createElement("div"); d.className="acct";
+      d.innerHTML='<div class="acct-top"><span class="badge '+(demo?"demo":"real")+'">'+(demo?"DEMO":"REAL")+
+        '</span><span class="acct-id">'+esc(l.deriv_loginid)+(l.is_primary?" · primary":"")+'</span></div>'+
+        '<div class="bal" data-bal="'+esc(l.deriv_loginid)+'">'+(bal===null?"—":fmt(bal))+
+        '<small> '+esc(mem?mem.currency:"USD")+'</small></div>';
+      host.appendChild(d);
+    });
+    linkBanner();
+  };
+
+  async function pullAccounts(force){
+    if(!SP.uid) return;
+    var tok=derivSession();
+    if(!tok){ SP.linked=false; SP.reachable=true; renderLinkedAccounts(); return; }
+    try{
+      var r=await api(AUTH_BASE+"/api/accounts"+(force?"?fresh=1":""),{headers:authHdr(tok)},15000);
+      var d=await r.json();
+      SP.reachable=d.deriv_reachable!==false;
+      SP.linked=!!(d.linked && (d.accounts||[]).length);
+      SP.accounts=d.accounts||[];
+      SP.links=d.links||SP.links||[];
+      SP.tier=d.tier||SP.tier;
+      SP.canTrade=["test","operator","institution"].indexOf(SP.tier)>=0;
+      SP.primary=(SP.links.filter(function(l){return l.is_primary;})[0]||SP.links[0]||{}).deriv_loginid||null;
+      renderLinkedAccounts(); call("renderEngineAccounts"); call("renderTradeAcctList");
+      applyCockpitGates(); paintBalances();
+    }catch(e){
+      SP.reachable=false; renderLinkedAccounts();
+    }
+  }
+
+  refreshAuthUI=async function(){
+    if(!SP_READY){ renderGuestNav(); return; }
+    var sess=await sp.auth.getSession();
+    var user=sess&&sess.data&&sess.data.session?sess.data.session.user:null;
+    if(!user){
+      SP.uid=null; SP.tier="guest"; SP.links=[]; SP.accounts=[]; SP.primary=null;
+      SP.member=null; SP.trades=[]; SP.linked=false; SP.canTrade=false;
+      renderGuestNav(); call("renderEngineAccounts"); renderAccount(); applyCockpitGates(); return;
+    }
+    SP.uid=user.id; SP.email=user.email||"";
+    try{
+      var pr=await api(AUTH_BASE+"/api/profile",{headers:{"Authorization":"Bearer "+sess.data.session.access_token}},15000);
+      var pj=await pr.json();
+      SP.name=pj.display_name||SP.email; SP.tier=pj.tier||"guest"; SP.links=pj.links||[];
+      SP.linked=!!pj.linked; SP.reachable=pj.deriv_reachable!==false;
+    }catch(e){ SP.name=SP.email; SP.tier=SP.tier||"guest"; SP.links=SP.links||[]; SP.reachable=false; }
+    SP.canTrade=["test","operator","institution"].indexOf(SP.tier)>=0;
+    SP.primary=(SP.links.filter(function(l){return l.is_primary;})[0]||SP.links[0]||{}).deriv_loginid||null;
+    renderUserNav(); call("renderEngineAccounts"); renderAccount(); applyCockpitGates();
+    if(SP.uid) pullAccounts(false);
+  };
+
+  /* ── 2 · LIVE BALANCES EVERYWHERE ──────────────────────────── */
+  function paintBalances(){
+    var m=SP.member;
+    if(m){
+      txt("my-balance",money2(m.balance)); txt("trade-balance",money2(m.balance));
+    }
+    (SP.accounts||[]).forEach(function(a){
+      var n=document.querySelector('[data-bal="'+a.account_id+'"]');
+      if(n){
+        var cur=n.firstChild?String(n.firstChild.nodeValue):"";
+        var next=fmt(a.balance);
+        if(cur.trim()!==next.trim()){
+          n.firstChild.nodeValue=next;
+          n.style.transition="color .5s"; n.style.color="var(--green)";
+          setTimeout(function(){ n.style.color=""; },900);
+        }
+      }
+    });
+  }
+
+  fetchPrivate=async function(){
+    if(!SP_READY||!SP.uid||!SP.primary){ SP.trades=[]; return; }
+    var tok=derivSession(); if(!tok){ SP.member=null; SP.trades=[]; return; }
+    try{
+      var r=await api(AUTH_BASE+"/api/private",{headers:authHdr(tok)},15000);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      var pd=await r.json();
+      SP.member=pd.member||null; SP.trades=pd.trades||[];
+      SP.tier=pd.tier||SP.tier; SP.canTrade=!!pd.can_trade;
+      SP.reachable=pd.deriv_reachable!==false;
+      if(!SP.member){ txt("sync","Account not provisioned — open Account and re-sync."); return; }
+      var closed=SP.trades.filter(function(t){return t.status==="closed";});
+      var wins=closed.filter(function(t){return Number(t.pnl)>0;});
+      var openCount=SP.trades.filter(function(t){return t.status==="open";}).length;
+      var total=closed.reduce(function(s,t){return s+(Number(t.pnl)||0);},0);
+      var today=new Date().toISOString().slice(0,10);
+      var daily=closed.filter(function(t){return String(t.closed_at||"").slice(0,10)===today;})
+                      .reduce(function(s,t){return s+(Number(t.pnl)||0);},0);
+      var wr=closed.length?Math.round(wins.length/closed.length*100):0;
+      var m=SP.member;
+      txt("my-type",(m.account_type||"demo").toUpperCase());
+      txt("my-balance",money2(m.balance)); txt("my-daily",money(daily));
+      txt("my-open",openCount+" / "+(m.max_positions||1));
+      txt("my-total",money(total)); txt("my-winrate",wr+"%");
+      txt("trade-type",(m.account_type||"demo").toUpperCase());
+      txt("trade-balance",money2(m.balance)); txt("trade-daily",money(daily));
+      txt("trade-open",openCount+" / "+(m.max_positions||1));
+      txt("trade-total",money(total)); txt("trade-winrate",wr+"%");
+      var stamp="Live from Deriv · "+new Date().toISOString().slice(11,19)+" UTC · "+(pd.loginid||SP.primary);
+      txt("sync",stamp); txt("trade-sync",stamp);
+      var paused=m.is_active===false;
+      var bp=el("btn-pause"),br=el("btn-resume"),tp=el("trade-btn-pause"),tr=el("trade-btn-resume");
+      if(bp) bp.style.display=paused?"none":"";
+      if(br) br.style.display=paused?"":"none";
+      if(tp) tp.style.display=paused?"none":"";
+      if(tr) tr.style.display=paused?"":"none";
+      var ban=el("priv-tier-banner"),bt=el("priv-tier-text");
+      if(ban&&bt){
+        if(!SP.canTrade){ ban.className="tier-banner pending"; bt.textContent="Read-only seat — balances live. A paid seat unlocks the bot."; }
+        else if(paused){ ban.className="tier-banner pending"; bt.textContent="Seat approved but paused — resume to let the engine trade."; }
+        else { ban.className="tier-banner live"; bt.textContent=(SP.tier||"").toUpperCase()+" seat active — engine trading "+(pd.loginid||SP.primary); }
+      }
+      paintBalances(); call("renderStats"); call("renderTradeAcctList");
+    }catch(e){ txt("sync","Balance feed unreachable — retrying…"); }
+  };
+
+  /* ── 3 · INSTANT CONTROLS (optimistic + rollback) ──────────── */
+  function seatPaint(active){
+    var bp=el("btn-pause"),br=el("btn-resume"),tp=el("trade-btn-pause"),tr=el("trade-btn-resume");
+    if(bp) bp.style.display=active?"":"none";
+    if(br) br.style.display=active?"none":"";
+    if(tp) tp.style.display=active?"":"none";
+    if(tr) tr.style.display=active?"none":"";
+    var ban=el("priv-tier-banner"),bt=el("priv-tier-text");
+    if(ban&&bt){
+      if(active){ ban.className="tier-banner live"; bt.textContent=(SP.tier||"").toUpperCase()+" seat active — engine trading "+(SP.primary||""); }
+      else { ban.className="tier-banner pending"; bt.textContent="Seat approved but paused — resume to let the engine trade."; }
+    }
+  }
+  function lockSeat(v){ ["btn-pause","btn-resume","trade-btn-pause","trade-btn-resume"].forEach(function(id){ var b=el(id); if(b) b.disabled=v; }); }
+
+  setSeatState=async function(active){
+    if(!SP.uid){ openAuth("pass"); return; }
+    if(!SP.canTrade){ toast("Read-only seat — a paid plan unlocks the bot."); return; }
+    if(FIX.busySeat) return;
+    var tok=derivSession(); if(!tok){ toast("Reconnect Deriv first."); return; }
+    var before=SP.member?SP.member.is_active:false;
+    FIX.busySeat=true; lockSeat(true); seatPaint(active);
+    if(SP.member) SP.member.is_active=active;
+    try{
+      var r=await api(AUTH_BASE+"/api/trade/control",{method:"POST",headers:authHdr(tok),
+        body:JSON.stringify({action:active?"resume":"pause"})},12000);
+      var d={}; try{ d=await r.json(); }catch(e){}
+      if(!r.ok){
+        if(d.error==="not_entitled") throw new Error("Paid seat required.");
+        if(d.error==="member_not_provisioned") throw new Error("Open Account and re-sync once.");
+        throw new Error(d.detail||d.error||("HTTP "+r.status));
+      }
+      if(d.member){ SP.member=d.member; }
+      seatPaint(!!d.running); paintBalances();
+      toast(d.running?"Resumed — engine watching for crossovers":"Paused");
+      if(typeof Sound!=="undefined"&&Sound.win) Sound.win();
+      fetchPrivate();
+    }catch(e){
+      seatPaint(before); if(SP.member) SP.member.is_active=before;
+      toast("Update failed: "+(e.name==="AbortError"?"node waking, tap again":e.message));
+      if(typeof Sound!=="undefined"&&Sound.loss) Sound.loss();
+    }finally{ FIX.busySeat=false; lockSeat(false); }
+  };
+
+  selectEngineAccount=async function(loginid){
+    if(!SP_READY||!SP.uid) return;
+    if(!SP.canTrade){ toast("Read-only seat — a paid plan unlocks switching."); return; }
+    if(FIX.busySwitch) return;
+    var tok=derivSession(); if(!tok){ toast("Reconnect Deriv first."); return; }
+    var prev=SP.primary;
+    FIX.busySwitch=true; SP.primary=loginid;
+    call("renderEngineAccounts"); call("renderTradeAcctList"); seatPaint(false);
+    try{
+      var r=await api(AUTH_BASE+"/api/trade/switch",{method:"POST",headers:authHdr(tok),
+        body:JSON.stringify({loginid:loginid})},12000);
+      var d={}; try{ d=await r.json(); }catch(e){}
+      if(!r.ok) throw new Error(d.error==="not_entitled"?"Paid seat required.":(d.detail||d.error||("HTTP "+r.status)));
+      toast("Engine account set · "+loginid+" · paused until Resume");
+      await refreshAuthUI(); await fetchPrivate();
+    }catch(e){
+      SP.primary=prev; call("renderEngineAccounts"); call("renderTradeAcctList");
+      toast("Switch failed: "+(e.name==="AbortError"?"node waking, tap again":e.message));
+    }finally{ FIX.busySwitch=false; }
+  };
+
+  function rebind(id,handler){
+    var b=el(id); if(!b) return;
+    var c=b.cloneNode(true); b.parentNode.replaceChild(c,b);
+    c.addEventListener("click",handler);
+  }
+  rebind("btn-resume",function(){ setSeatState(true); });
+  rebind("btn-pause",function(){ setSeatState(false); });
+  rebind("trade-btn-resume",function(){ setSeatState(true); });
+  rebind("trade-btn-pause",function(){ setSeatState(false); });
+  rebind("btn-refresh",function(){ pullAccounts(true); fetchPrivate(); });
+  rebind("trade-btn-refresh",function(){ pullAccounts(true); fetchPrivate(); });
+  rebind("acc-resync",function(){ pullAccounts(true); toast("Re-synced with Deriv"); });
+  rebind("btn-refresh-balances",function(){
+    var b=el("btn-refresh-balances"); if(b) b.textContent="↻ Refreshing…";
+    pullAccounts(true); fetchPrivate();
+    setTimeout(function(){ if(b) b.textContent="↻ Refresh balances"; },1200);
+  });
+  document.addEventListener("click",function(ev){
+    var t=ev.target.closest?ev.target.closest("[data-acct-pick]"):null;
+    if(t) selectEngineAccount(t.getAttribute("data-acct-pick"));
+  },true);
+
+  /* ── 4 · GUEST GATE: balances yes, bot no ──────────────────── */
+  applyCockpitGates=function(){
+    var signedIn=!!SP.uid, linked=!!SP.primary, approved=SP.canTrade;
+    function show(id,v){ var e=el(id); if(e) e.style.display=v?"block":"none"; }
+    show("gate-signin",!signedIn);
+    show("gate-connect",signedIn&&!linked);
+    show("gate-pending",signedIn&&linked&&!approved);
+    show("private-panel",signedIn&&linked);
+    show("trade-gate-signin",!signedIn);
+    show("trade-gate-connect",signedIn&&!linked);
+    show("trade-gate-pending",signedIn&&linked&&!approved);
+    show("trade-console",signedIn&&linked);
+    ["btn-resume","btn-pause","risk-save","trade-btn-resume","trade-btn-pause","trade-risk-save"]
+      .forEach(function(id){ var b=el(id); if(b){ b.disabled=!approved; b.style.opacity=approved?"":".45"; } });
+    var note=el("gate-order");
+    if(note) note.textContent=approved?"":"Read-only: balances are live, the bot needs a paid seat.";
+    if(approved) call("renderTradeConsole");
+  };
+
+  /* ── 5 · SELF-HEALING TELEMETRY ────────────────────────────── */
+  renderStats=function(){
+    var md=latestEngineData&&latestEngineData.markets&&latestEngineData.markets[activeMarket];
+    if(!md) return;
+    setT("chart-sym",activeMarket);
+    setT("chart-title","<b>"+activeMarket+"</b> · "+(MARKET_LABELS[activeMarket]||""));
+    setT("chart-meta","candles: "+(md.candles?md.candles.length:0)+" · last: "+fmtSmart(md.last));
+    setTile("stat-last",fmtSmart(md.last));
+    var e9=md.ema9,e21=md.ema21,trend="—";
+    if(e9!=null&&e21!=null) trend=e9>e21?"BULLISH":(e9<e21?"BEARISH":"FLAT");
+    setTile("stat-trend",trend);
+    var st=el("stat-trend"); if(st) st.className="tile-v "+(trend==="BULLISH"?"up":trend==="BEARISH"?"down":"");
+    setTile("stat-atr",md.atr!=null?fmt(md.atr,3):"—");
+    var pill=el("engine-status");
+    var age=latestEngineData.tick_age_sec;
+    var stale=(age!=null&&age>90)||(FIX.lastOk&&Date.now()-FIX.lastOk>60000);
+    if(pill){
+      pill.className="engine-pill "+(stale?"halt":(latestEngineData.running?"run":"off"));
+      pill.innerHTML="<i></i>"+(stale?"FEED STALE":(latestEngineData.running?"ENGINE RUNNING":"ENGINE HALTED"));
+    }
+    var strip=el("pos-strip"),open=null;
+    if(SP.trades) for(var i=0;i<SP.trades.length;i++) if(SP.trades[i].status==="open"){ open=SP.trades[i]; break; }
+    if(strip){
+      if(open){ strip.className="pos-strip open-pos"; strip.textContent=open.direction+" · "+open.symbol+" · stake "+fmt(open.stake,2); }
+      else { strip.className="pos-strip"; strip.textContent="FLAT · awaiting EMA-9 × EMA-21 crossover"; }
+    }
+  };
+
+  fetchPublicCockpit=async function(){
+    try{
+      var r=await api(ENGINE_BASE+"/market?sym="+encodeURIComponent(activeMarket),{},10000);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      var d=await r.json();
+      if(!latestEngineData) latestEngineData={markets:{}};
+      latestEngineData.running=d.running;
+      latestEngineData.tick_age_sec=d.tick_age_sec;
+      latestEngineData.markets=Object.assign(latestEngineData.markets||{},d.markets||{});
+      try{
+        var r2=await api(ENGINE_BASE+"/public_trades",{},10000);
+        if(r2.ok) latestPublicTrades=await r2.json();
+      }catch(e){}
+      FIX.lastOk=Date.now(); FIX.fails=0;
+      if(errBanner) errBanner.classList.remove("show");
+      call("drawChart"); renderStats(); call("renderPublicLog");
+      return true;
+    }catch(e){
+      FIX.fails++;
+      renderStats();
+      return false;
+    }
+  };
+
+  startCockpit=function(){
+    if(currentRoute()==="trade") call("renderTradeConsole");
+    if(cockpitRunning) return;
+    cockpitRunning=true;
+    call("buildMarketTabs"); call("fitCanvas",mainCv);
+    applyCockpitGates();
+    fetchPublicCockpit(); fetchPrivate();
+    clearInterval(FIX.telTimer); clearInterval(FIX.watch);
+    FIX.telTimer=setInterval(function(){
+      if(document.hidden) return;
+      if(currentRoute()!=="cockpit"&&currentRoute()!=="trade") return;
+      fetchPublicCockpit();
+    },5000);
+    FIX.watch=setInterval(function(){
+      if(document.hidden) return;
+      if(!FIX.lastOk||Date.now()-FIX.lastOk>45000){ FIX.fails=0; fetchPublicCockpit(); }
+    },15000);
+    cockpitInterval=FIX.telTimer;
+  };
+
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden&&(currentRoute()==="cockpit"||currentRoute()==="trade")){
+      fetchPublicCockpit(); fetchPrivate();
+    }
+  });
+  window.addEventListener("online",function(){ fetchPublicCockpit(); pullAccounts(true); });
+
+  /* ── balance poll + node keep-warm ─────────────────────────── */
+  clearInterval(FIX.balTimer);
+  FIX.balTimer=setInterval(function(){
+    if(document.hidden||!SP.uid) return;
+    if(currentRoute()==="account"||currentRoute()==="cockpit"||currentRoute()==="trade"){
+      pullAccounts(false); fetchPrivate();
+    }
+  },10000);
+  clearInterval(FIX.warm);
+  FIX.warm=setInterval(function(){
+    if(document.hidden) return;
+    api(ENGINE_BASE+"/health",{},8000).catch(function(){});
+    api(AUTH_BASE+"/health",{},8000).catch(function(){});
+  },240000);
+
+  /* ── copy scrub + referral entry ───────────────────────────── */
+  function scrub(){
+    document.querySelectorAll("span.chip,b,p,div.pos-strip").forEach(function(n){
+      if(n.children.length) return;
+      var t=n.textContent||"";
+      if(t.indexOf("EMA-50")>=0||t.indexOf("9 / 21 / 50")>=0||t.indexOf("EMA 50")>=0){
+        n.textContent=t.replace("9 / 21 / 50","9 / 21").replace("9·21·50","9·21")
+          .replace(" in the direction of EMA-50","").replace(", confirmed against EMA 50","")
+          .replace("Three exponential moving averages — 9, 21, 50 periods","Two exponential moving averages — 9 and 21 periods");
+      }
+    });
+  }
+  scrub(); setInterval(scrub,4000);
+
+  try{
+    var qs=new URLSearchParams(location.search);
+    if(qs.get("deriv_signup")==="1"||sessionStorage.getItem("sp_need_deriv_signup")==="1"){
+      sessionStorage.removeItem("sp_need_deriv_signup");
+      setTimeout(function(){ if(SP.uid){ toast("Create your Deriv account — tagged to SyntheticPulse"); startOAuth("signup"); } },1200);
+      history.replaceState(null,"",location.pathname+"#/account");
+    }
+  }catch(e){}
+
+  setTimeout(function(){ refreshAuthUI(); if(currentRoute()==="cockpit") startCockpit(); },300);
+})();
 })();
 </script>
 </body>
