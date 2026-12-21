@@ -629,6 +629,19 @@ body{font-size:13.5px}
   .trow{font-size:9px}
 }
 </style>
+<script>
+setTimeout(function(){
+  if(!window.SP_BOOTED){
+    var s=document.createElement("style");
+    s.textContent=".rv{opacity:1 !important;translate:0 0 !important}";
+    document.head.appendChild(s);
+    var d=document.createElement("div");
+    d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:999;background:#3a0d12;color:#ffb4b4;border:1px solid #7a1a22;border-radius:10px;padding:10px 12px;font:11px/1.6 monospace";
+    d.textContent="UI script error — content shown un-animated. Check the edited region for a missing brace.";
+    document.body.appendChild(d);
+  }
+},2500);
+</script>
 </head>
 <body>
 <div class="sheen" aria-hidden="true"></div>
@@ -2298,17 +2311,17 @@ window.SP_BOOTED = true;
       d.innerHTML="DERIV UNREACHABLE — nothing is marked linked. <button id='sp-retry-link' style='margin-left:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 9px;cursor:pointer;font-family:var(--mono);font-size:10px'>Retry</button>";
     }else if(!SP.linked){
       var hadLink=!!(SP.links&&SP.links.length);
-      if(hadLink){
-        d.style.borderColor="rgba(234,57,67,.45)"; d.style.color="var(--red)";
-        d.innerHTML="DERIV SESSION EXPIRED — reconnect to restore your balances. <button id='sp-reconnect-now' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Reconnect Deriv</button>";
-      }else{
-        d.style.borderColor="rgba(242,163,60,.45)"; d.style.color="var(--amber)";
-        d.innerHTML="NO DERIV ACCOUNT LINKED — create one through SyntheticPulse. <button id='sp-create-deriv' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Create Deriv account</button>";
-      }
+      d.style.borderColor=hadLink?"rgba(234,57,67,.45)":"rgba(242,163,60,.45)";
+      d.style.color=hadLink?"var(--red)":"var(--amber)";
+      d.innerHTML=hadLink?"DERIV SESSION EXPIRED — reconnect to restore your balances. <button id='sp-reconnect-now' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Reconnect Deriv</button>":"NO DERIV ACCOUNT LINKED — create one through SyntheticPulse. <button id='sp-create-deriv' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Create Deriv account</button>";
+    }else{
+      d.style.borderColor="rgba(22,199,132,.4)"; d.style.color="var(--green)";
+      d.innerHTML="DERIV VERIFIED ✓ — accounts confirmed live with Deriv.";
+    }
     host.parentNode.insertBefore(d,host);
     var r=el("sp-retry-link"); if(r) r.onclick=function(){ pullAccounts(true); };
-    var rn=el("sp-reconnect-now"); if(rn) rn.onclick=function(){ startOAuth("link"); };
     var c=el("sp-create-deriv"); if(c) c.onclick=function(){ startOAuth("signup"); };
+    var rn=el("sp-reconnect-now"); if(rn) rn.onclick=function(){ startOAuth("link"); };
   }
 
   renderLinkedAccounts=function(){
