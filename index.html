@@ -2902,6 +2902,78 @@ window.SP_BOOTED = true;
   refreshAuthUI=async function(){ await _ra6(); copyFix(); };
   setInterval(function(){ if(!document.hidden) copyFix(); },10000);
 })();
+/* ══════════ SP-FIX v7 · label every balance as the Deriv OPTIONS wallet ══════════ */
+(function(){
+  var KEY="sp_wallet_note_v1";
+  function walletLabel(id){
+    id=String(id||"");
+    var demo=id.indexOf("DOT")===0||id.indexOf("DEMO")===0||id.indexOf("VRT")===0;
+    return demo?"demo":"real . USD";
+  }
+  function noteHost(){
+    var host=document.getElementById("acc-accounts"); if(!host) return null;
+    if(document.getElementById("sp-wallet-note")) return;
+    var n=document.createElement("div"); n.id="sp-wallet-note";
+    n.style.cssText="margin:0 0 12px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-family:var(--mono);font-size:10.5px;line-height:1.7";
+    n.innerHTML="<b style='color:var(--cyan)'>WHICH BALANCE IS THIS?</b> Deriv keeps separate wallets (fiat, Options, Deriv X, MT5). SyntheticPulse links and shows only your <b style='color:var(--ink)'>Options wallet</b> — Your other wallets are never read and never touched.";
+    host.parentNode.insertBefore(n,host);
+  }
+  function captionTiles(){
+    var host=document.getElementById("acc-accounts"); if(!host) return;
+    host.querySelectorAll(".acct").forEach(function(a){
+      if(a.querySelector(".sp-wallet-cap")) return;
+      var idEl=a.querySelector(".acct-id"); if(!idEl) return;
+      var id=idEl.textContent.split("·")[0].trim();
+      var c=document.createElement("div"); c.className="sp-wallet-cap";
+      c.style.cssText="margin-top:6px;font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase";
+      c.textContent=walletLabel(id);
+      a.appendChild(c);
+    });
+  }
+  function captionConsole(){
+    ["my-type","trade-type"].forEach(function(id){
+      var e=document.getElementById(id); if(!e) return;
+      var v=(e.textContent||"").trim();
+      if(v && v.indexOf("OPTIONS")<0) e.textContent=v+" · OPTIONS";
+    });
+    ["my-balance","trade-balance"].forEach(function(id){
+      var e=document.getElementById(id); if(!e||e.dataset.cap) return;
+      e.dataset.cap="1";
+      var s=document.createElement("small");
+      s.style.cssText="display:block;margin-top:4px;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase";
+      s.textContent="Options wallet";
+      e.parentNode.appendChild(s);
+    });
+  }
+  function extraBullet(){
+    var ul=document.querySelector("#acc-signed-in ul");
+    if(!ul||ul.querySelector("#sp-wallet-li")) return;
+    var li=document.createElement("li"); li.id="sp-wallet-li";
+    li.textContent="SyntheticPulse sees one wallet: Options. Fiat, Deriv X and MT5 balances stay private and untouched.";
+    ul.appendChild(li);
+  }
+  function faqItem(){
+    var list=document.querySelector(".faq-list");
+    if(!list||list.querySelector("#sp-wallet-faq")) return;
+    var d=document.createElement("details"); d.className="faq"; d.id="sp-wallet-faq";
+    d.innerHTML="<summary>Which Deriv balance am I looking at?</summary>"+
+      "<div class='faq-body'>The Options wallet (DOT demo / CR-ROT real). Deriv splits money across wallets — fiat, Options, Deriv X, MT5 — and only the Options wallet books Multiplier contracts, so that is the only one we link, display and trade. Move funds in or out of it any time from Deriv's own cashier.</div>";
+    list.appendChild(d);
+  }
+  function firstTimeToast(){
+    var done=null; try{ done=localStorage.getItem(KEY); }catch(e){}
+    if(done) return;
+    if(SP.links&&SP.links.length){
+      try{ localStorage.setItem(KEY,"1"); }catch(e){}
+      toast("Balances shown are your Deriv Options wallet — the one the engine trades.");
+    }
+  }
+  var _rla7=renderLinkedAccounts;
+  renderLinkedAccounts=function(){ _rla7(); noteHost(); captionTiles(); extraBullet(); faqItem(); firstTimeToast(); };
+  var _fp7=fetchPrivate;
+  fetchPrivate=async function(){ await _fp7(); captionConsole(); };
+  setInterval(function(){ if(!document.hidden){ captionTiles(); captionConsole(); } },12000);
+})();
 })();
 </script>
 </body>
