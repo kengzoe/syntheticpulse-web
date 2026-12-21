@@ -1612,6 +1612,9 @@ function renderAccount(){
   $("#step2").className = "st " + (SP.primary ? "done" : "todo");
   $("#step3").className = "st " + (SP.tier && SP.tier!=="guest" ? "done" : "todo");
   if(signedIn) renderLinkedAccounts();
+  if(signedIn && SP.primary && !SP.member && typeof fetchPrivate === "function"){
+    fetchPrivate().then(function(){ renderLinkedAccounts(); });
+  }
   var crow=document.getElementById("acc-connect-row"); if(crow) crow.style.display = (signedIn && SP.links.length) ? "none" : "";
 }
 function renderLinkedAccounts(){
@@ -1826,6 +1829,7 @@ async function fetchPrivate(){
 /* FIXED RESUME/PAUSE — writes the member row, verifies with .select() */
   async function setSeatState(active){
     if(!SP.uid){ openAuth("pass"); return; }
+    if(!SP.tier || SP.tier === "guest"){ toast("Seat pending approval — pay to start the bot."); return; }
     var sel = (SP.primary && SP.primary.deriv_loginid) ||
           (SP.links && SP.links[0] && SP.links[0].deriv_loginid);
     if(!sel){ toast("No linked account — re-sync first."); return; }
@@ -1869,7 +1873,7 @@ $("#trade-btn-pause").addEventListener("click", async function(){
 });
 $("#trade-btn-refresh").addEventListener("click", function(){ renderTradeConsole(); toast("Refreshed"); });
 $("#trade-risk-save").addEventListener("click", async function(){
-  if(!SP.member||!SP.primary){ setT("trade-risk-note","Link a Deriv account first."); return; }
+  if(!SP.member||!SP.primary||!SP.tier||SP.tier==="guest"){ setT("trade-risk-note","Paid seat required."); return; }
   var rp=Math.min(10,Math.max(0.1,parseFloat($("#trade-risk-pct").value)||1));
   var rm=Math.min(5,Math.max(1,parseInt($("#trade-risk-max").value)||1));
   var rd=Math.min(25,Math.max(1,parseFloat($("#trade-risk-dloss").value)||5));
@@ -1907,6 +1911,7 @@ function renderEngineAccounts(){
 }
 async function selectEngineAccount(loginid){
   if(!SP_READY||!SP.uid) return;
+  if(!SP.tier || SP.tier === "guest"){ toast("Seat pending approval — pay to switch accounts."); return; }
   for(var i=0;i<SP.links.length;i++){ await sp.from("sp_members").update({is_active:false}).eq("user_id", SP.links[i].deriv_loginid); }
   for(var j=0;j<SP.links.length;j++){ await sp.from("sp_deriv_links").update({is_primary: SP.links[j].deriv_loginid===loginid}).eq("user_id", SP.uid).eq("deriv_loginid", SP.links[j].deriv_loginid); }
   var type=acctType(loginid, null);
