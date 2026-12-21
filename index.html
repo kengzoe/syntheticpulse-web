@@ -701,6 +701,17 @@ setTimeout(function(){
           </div>
         </div>
         <div class="card" style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px">
+            <h3 style="margin-bottom:0">Open positions</h3>
+            <span class="log-count" id="open-pos-count" style="font-family:var(--mono);font-size:10px">0 open</span>
+          </div>
+          <div class="log-block" style="min-height:auto">
+            <div class="log-scroll" id="open-pos-list" style="max-height:260px">
+              <div class="log-empty">No open positions right now.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
           <h3 style="margin-bottom:6px">Engine account</h3>
           <p style="margin-bottom:14px">Choose which linked Deriv account the engine trades. Switching pauses trading until you press Resume.</p>
           <div class="acct-accounts" id="engine-acct-list"></div>
@@ -776,6 +787,17 @@ setTimeout(function(){
             <div class="tile"><div class="tile-l">Open</div><div class="tile-v" id="trade-open">—</div></div>
             <div class="tile"><div class="tile-l">Total P&amp;L</div><div class="tile-v" id="trade-total">—</div></div>
             <div class="tile"><div class="tile-l">Win rate</div><div class="tile-v" id="trade-winrate">—</div></div>
+          </div>
+        </div>
+        <div class="card rv d2" style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px">
+            <h3 style="margin-bottom:0">Open positions</h3>
+            <span class="log-count" id="trade-open-pos-count" style="font-family:var(--mono);font-size:10px">0 open</span>
+          </div>
+          <div class="log-block" style="min-height:auto">
+            <div class="log-scroll" id="trade-open-pos-list" style="max-height:260px">
+              <div class="log-empty">No open positions right now.</div>
+            </div>
           </div>
         </div>
         <div class="card rv d3">
@@ -1433,12 +1455,46 @@ function drawChart(){
   }
   vis.forEach(function(c,i){ var up=c.c>=c.o,col=up?"#16C784":"#EA3943",x=X(i); ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,Y(c.h)); ctx.lineTo(x,Y(c.l)); ctx.stroke(); var yO=Y(c.o),yC=Y(c.c); ctx.fillStyle=up?"rgba(22,199,132,0.92)":"rgba(234,57,67,0.92)"; ctx.fillRect(x-bw/2,Math.min(yO,yC),bw,Math.max(1.5,Math.abs(yO-yC))); });
   [[e9,"#16C784"],[e21,"#2D9CDB"]].forEach(function(pair){ [[3.5,0.16],[1.4,0.95]].forEach(function(ps){ ctx.lineWidth=ps[0]; ctx.strokeStyle=hexA(pair[1],ps[1]); ctx.beginPath(); var on=false; for(var i=0;i<vis.length;i++){ var v=pair[0][start+i]; if(v==null){on=false;continue;} if(on) ctx.lineTo(X(i),Y(v)); else{ ctx.moveTo(X(i),Y(v)); on=true; } } ctx.stroke(); }); });
-  latestPublicTrades.filter(function(t){return t.symbol===activeMarket;}).forEach(function(t){
-    if(t.entry==null) return; var yE=Y(Number(t.entry)); if(yE<padT||yE>padT+plotH) return;
-    var col=t.direction==="UP"?"#16C784":"#EA3943";
-    ctx.setLineDash([2,4]); ctx.strokeStyle=hexA(col,0.5); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,yE); ctx.lineTo(plotW,yE); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle=col; ctx.font='bold 9px "IBM Plex Mono",monospace'; ctx.textAlign="left"; ctx.fillText(t.direction+" "+fmt(t.entry,2),6,yE-4);
-  });
+  function candleIdxAt(isoStr){
+    if(!isoStr||!vis.length) return -1;
+    var sec=Math.floor(new Date(isoStr).getTime()/1000);
+    if(isNaN(sec)) return -1;
+    var bar=Math.floor(sec/60)*60;
+    if(bar<vis[0].t||bar>vis[vis.length-1].t+60) return -1;
+    var best=0, diff=Infinity;
+    for(var j=0;j<vis.length;j++){ var df=Math.abs(vis[j].t-bar); if(df<diff){ diff=df; best=j; } }
+    return best;
+  }
+  function drawEntry(x,y,up){
+    var cy=Math.max(padT+10,Math.min(padT+plotH-10,y));
+    ctx.fillStyle=up?"#16C784":"#EA3943"; ctx.strokeStyle="#07090C"; ctx.lineWidth=1.2;
+    ctx.beginPath();
+    if(up){ ctx.moveTo(x,cy); ctx.lineTo(x-5,cy+9); ctx.lineTo(x+5,cy+9); }
+    else { ctx.moveTo(x,cy); ctx.lineTo(x-5,cy-9); ctx.lineTo(x+5,cy-9); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  function drawExit(x,y,win){
+    var cy=Math.max(padT+8,Math.min(padT+plotH-8,y));
+    ctx.fillStyle=win?"#16C784":"#EA3943"; ctx.strokeStyle="#07090C"; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(x,cy-5.5); ctx.lineTo(x+5.5,cy); ctx.lineTo(x,cy+5.5); ctx.lineTo(x-5.5,cy); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#07090C"; ctx.beginPath(); ctx.arc(x,cy,1.6,0,Math.PI*2); ctx.fill();
+  }
+  if(SP.uid&&SP.trades&&SP.trades.length){
+    SP.trades.filter(function(t){return t.symbol===activeMarket&&t.status!=="failed"&&t.exit_reason!=="legacy_quarantine";}).forEach(function(t){
+      var ie=candleIdxAt(t.opened_at);
+      if(ie>=0&&t.entry_price!=null){ var pe=Number(t.entry_price); if(pe>=lo&&pe<=hi) drawEntry(X(ie),Y(pe),t.direction==="UP"); }
+      if(t.status==="closed"&&t.closed_at&&t.exit_price!=null){
+        var ix=candleIdxAt(t.closed_at), px=Number(t.exit_price);
+        if(ix>=0&&px>=lo&&px<=hi) drawExit(X(ix),Y(px),(Number(t.pnl)||0)>=0);
+      }
+    });
+  }else{
+    latestPublicTrades.filter(function(t){return t.symbol===activeMarket&&t.reason!=="legacy_quarantine";}).forEach(function(t){
+      var ix=candleIdxAt(t.t);
+      if(ix>=0&&t.exit!=null){ var px=Number(t.exit); if(px>=lo&&px<=hi) drawExit(X(ix),Y(px),(Number(t.pnl)||0)>=0); }
+    });
+  }
   var last=md.last, ly=Y(Math.min(hi,Math.max(lo,last))), lcc=vis[vis.length-1].c>=vis[vis.length-1].o?"#16C784":"#EA3943";
   ctx.setLineDash([4,4]); ctx.strokeStyle=hexA(lcc,0.6); ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(plotW,ly); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle=lcc; rr(ctx,plotW+2,ly-10,axisW-6,20,4); ctx.fill(); ctx.fillStyle="#04110C"; ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign="left"; ctx.fillText(fmt(last,2),plotW+8,ly+3);
@@ -1481,13 +1537,13 @@ function renderPublicLog(){
 async function fetchPublicCockpit(){
   try{
     if(!lastTelOk) setT("engine-label","Waking engine…");
-    var r=await api(ENGINE_BASE+"/market?sym="+encodeURIComponent(activeMarket),{},10000);
+    var r=await api(ENGINE_BASE+"/market",{},10000);
     if(!r.ok) throw new Error("HTTP "+r.status);
     var d=await r.json();
     latestEngineData=Object.assign(latestEngineData||{markets:{}},{running:d.running,tick_age_sec:d.tick_age_sec,markets:Object.assign((latestEngineData||{}).markets||{},d.markets||{})});
     try{ var r2=await api(ENGINE_BASE+"/public_trades",{},10000); if(r2.ok) latestPublicTrades=await r2.json(); }catch(e){}
     lastTelOk=Date.now(); if(errBanner) errBanner.classList.remove("show");
-    drawChart(); renderStats(); renderPublicLog();
+    drawChart(); renderStats(); renderPublicLog(); renderOpenPositions();
   }catch(e){ renderStats(); }
 }
 function applyGates(){
@@ -1522,6 +1578,34 @@ function renderAcctPickers(){
   });
 }
 
+function renderOpenPositions(){
+  var opens=(SP.trades||[]).filter(function(t){return t.status==="open";});
+  [["open-pos-list","open-pos-count"],["trade-open-pos-list","trade-open-pos-count"]].forEach(function(pair){
+    var host=el(pair[0]), cnt=el(pair[1]); if(!host) return;
+    if(cnt) cnt.textContent=opens.length+" open";
+    host.innerHTML=opens.length?"":'<div class="log-empty">No open positions right now.</div>';
+    opens.forEach(function(t){
+      var stake=Number(t.stake)||0, entry=Number(t.entry_price)||0;
+      var md=latestEngineData&&latestEngineData.markets&&latestEngineData.markets[t.symbol];
+      var cur=md?Number(md.last):0;
+      var est=(cur>0&&entry>0&&stake>0)?Math.max(-stake,stake*100*(t.direction==="UP"?1:-1)*(cur-entry)/entry):null;
+      var estHtml=est==null?"—":'<span style="color:'+(est>=0?"var(--green)":"var(--red)")+'">'+money(est)+' <small style="opacity:.7">est</small></span>';
+      var row=document.createElement("div");
+      row.style.cssText="display:grid;grid-template-columns:1.1fr 0.9fr 1fr;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(22,199,132,.06);font-family:var(--mono);font-size:10px;cursor:pointer";
+      row.innerHTML='<div><b style="color:var(--cyan)">'+esc(t.symbol)+'</b> <span style="color:'+(t.direction==="UP"?"var(--green)":"var(--red)")+';font-weight:700">'+esc(t.direction)+'</span><div style="color:var(--dim);font-size:9px;margin-top:2px">E '+fmt(entry,2)+' · $'+fmt(stake,2)+'</div></div>'
+        +'<div style="color:var(--muted);font-size:9px;line-height:1.5">SL '+fmt(t.sl_price,2)+'<br>TP '+fmt(t.tp_price,2)+'</div>'
+        +'<div style="text-align:right;font-weight:600">'+estHtml+'</div>';
+      row.onclick=function(){
+        activeMarket=t.symbol;
+        $$(".mkt-tab").forEach(function(x,i){ x.classList.toggle("active",MARKET_LIST[i]===t.symbol); });
+        redrawChart(); renderStats();
+        if(currentRoute()==="cockpit"&&el("chart-wrap")) el("chart-wrap").scrollIntoView({behavior:"smooth",block:"center"});
+      };
+      host.appendChild(row);
+    });
+  });
+}
+
 async function fetchPrivate(){
   if(!SP_READY||!SP.uid||!SP.primary){ SP.trades=[]; return; }
   var tok=derivSession(); if(!tok){ SP.member=null; SP.trades=[]; return; }
@@ -1546,7 +1630,7 @@ async function fetchPrivate(){
       setT(p[1]+"-winrate",wr+"%"); setT(p[0]+"sync",stamp);
     });
     [["risk-pct","trade-risk-pct",m.risk_pct,1],["risk-max","trade-risk-max",m.max_positions,1],["risk-dloss","trade-risk-dloss",m.daily_loss_limit,5]].forEach(function(x){ var v=x[2]!=null?x[2]:x[3]; if(el(x[0])) el(x[0]).value=v; if(el(x[1])) el(x[1]).value=v; });
-    seatPaint(m.is_active!==false); paintBalances(); renderStats(); renderAcctPickers();
+    seatPaint(m.is_active!==false); paintBalances(); renderStats(); renderAcctPickers(); renderOpenPositions();
   }catch(e){ setT("sync","Balance feed unreachable — retrying…"); }
   finally{ privBusy=false; }
 }
