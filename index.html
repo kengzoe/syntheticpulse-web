@@ -2550,7 +2550,7 @@ window.SP_BOOTED = true;
     var md=latestEngineData&&latestEngineData.markets&&latestEngineData.markets[activeMarket];
     if(!md) return;
     setT("chart-sym",activeMarket);
-    setT("chart-title","<b>"+activeMarket+"</b> · "+(MARKET_LABELS[activeMarket]||""));
+    var ctn=el("chart-title"); if(ctn) ctn.innerHTML="<b>"+activeMarket+"</b> · "+(MARKET_LABELS[activeMarket]||"");
     setT("chart-meta","candles: "+(md.candles?md.candles.length:0)+" · last: "+fmtSmart(md.last));
     setTile("stat-last",fmtSmart(md.last));
     var e9=md.ema9,e21=md.ema21,trend="—";
