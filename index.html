@@ -2297,14 +2297,17 @@ window.SP_BOOTED = true;
       d.style.borderColor="rgba(234,57,67,.45)"; d.style.color="var(--red)";
       d.innerHTML="DERIV UNREACHABLE — nothing is marked linked. <button id='sp-retry-link' style='margin-left:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 9px;cursor:pointer;font-family:var(--mono);font-size:10px'>Retry</button>";
     }else if(!SP.linked){
-      d.style.borderColor="rgba(242,163,60,.45)"; d.style.color="var(--amber)";
-      d.innerHTML="NO DERIV ACCOUNT LINKED — create one through SyntheticPulse. <button id='sp-create-deriv' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Create Deriv account</button>";
-    }else{
-      d.style.borderColor="rgba(22,199,132,.4)"; d.style.color="var(--green)";
-      d.innerHTML="DERIV VERIFIED ✓ — accounts confirmed live with Deriv.";
-    }
+      var hadLink=!!(SP.links&&SP.links.length);
+      if(hadLink){
+        d.style.borderColor="rgba(234,57,67,.45)"; d.style.color="var(--red)";
+        d.innerHTML="DERIV SESSION EXPIRED — reconnect to restore your balances. <button id='sp-reconnect-now' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Reconnect Deriv</button>";
+      }else{
+        d.style.borderColor="rgba(242,163,60,.45)"; d.style.color="var(--amber)";
+        d.innerHTML="NO DERIV ACCOUNT LINKED — create one through SyntheticPulse. <button id='sp-create-deriv' style='margin-left:8px;background:linear-gradient(90deg,var(--green),#4DFFC3);border:none;color:#04110C;border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:700;font-family:var(--mono);font-size:10px'>Create Deriv account</button>";
+      }
     host.parentNode.insertBefore(d,host);
     var r=el("sp-retry-link"); if(r) r.onclick=function(){ pullAccounts(true); };
+    var rn=el("sp-reconnect-now"); if(rn) rn.onclick=function(){ startOAuth("link"); };
     var c=el("sp-create-deriv"); if(c) c.onclick=function(){ startOAuth("signup"); };
   }
 
