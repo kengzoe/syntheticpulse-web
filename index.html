@@ -1557,14 +1557,30 @@ $("#menu-signout").addEventListener("click", async function(){ navMenu.classList
 async function refreshAuthUI(){
   if(!SP_READY){ renderGuestNav(); return; }
   var sess = await sp.auth.getSession();
-  var user = sess && sess.data && sess.data.session ? sess.data.session.user : null;
-  if(!user){ SP.uid=null; SP.tier="guest"; SP.links=[]; SP.primary=null; SP.member=null; SP.trades=[]; renderGuestNav(); renderAccount(); if(currentRoute()==="cockpit") applyCockpitGates(); return; }
+  var s = sess && sess.data && sess.data.session ? sess.data.session : null;
+  var user = s ? s.user : null;
+  if(!user){
+    SP.uid=null; SP.tier="guest"; SP.links=[]; SP.primary=null;
+    SP.name=""; SP.member=null; SP.trades=[];
+    renderEngineAccounts(); renderGuestNav(); renderAccount();
+    return;
+  }
   SP.uid = user.id; SP.email = user.email || "";
-  var prof = (await sp.from("sp_profiles").select("display_name,tier").eq("id", user.id).maybeSingle()).data;
-  SP.name = prof && prof.display_name ? prof.display_name : (SP.email.split("@")[0] || "Member");
-  SP.tier = prof && prof.tier ? prof.tier : "guest";
-  var links = (await sp.from("sp_deriv_links").select("deriv_loginid,is_primary").eq("user_id", user.id)).data || [];
-  SP.links = links; SP.primary = links.find(function(l){return l.is_primary;}) || links[0] || null;
+  try{
+    var pr = await fetch(AUTH_BASE + "/api/profile", {
+      headers: { "Authorization": "Bearer " + s.access_token }
+    });
+    if(!pr.ok) throw new Error("HTTP " + pr.status);
+    var pj = await pr.json();
+    SP.name = pj.display_name || SP.email;
+    SP.tier = pj.tier || "guest";
+    SP.links = pj.links || [];
+  }catch(e){
+    SP.name = SP.email;
+    SP.tier = "guest";
+    SP.links = [];
+  }
+  SP.primary = SP.links.find(function(l){ return l.is_primary; }) || SP.links[0] || null;
   renderEngineAccounts();
   renderUserNav(); renderAccount();
   if(currentRoute()==="cockpit"){ applyCockpitGates(); fetchPrivate(); }
@@ -1792,12 +1808,26 @@ function applyCockpitGates(){
 async function fetchPrivate(){
   if(!SP_READY || !SP.uid || !SP.primary){ SP.trades=[]; return; }
   try{
-    var loginid = SP.primary.deriv_loginid;
-    var mem = (await sp.from("sp_members").select("*").eq("user_id", loginid).maybeSingle()).data;
+    var tok = derivSession();
+    if(!tok){ SP.member=null; SP.trades=[]; return; }
+
+    var pr = await fetch(AUTH_BASE + "/api/private", {
+      headers: { "Authorization": "Bearer " + tok }
+    });
+    if(!pr.ok) throw new Error("HTTP " + pr.status);
+    var pd = await pr.json();
+
+    var loginid = pd.loginid || SP.primary.deriv_loginid;
+    var mem = pd.member || null;
     SP.member = mem;
-    var trades = (await sp.from("member_trades").select("*").eq("member_id", loginid).order("opened_at",{ascending:false}).limit(60)).data || [];
+    var trades = pd.trades || [];
     SP.trades = trades;
-    if(!mem){ $("#sync").textContent="Account not provisioned — use Re-sync on the Account page."; return; }
+
+    if(!mem){
+      $("#sync").textContent="Account not provisioned — use Re-sync on the Account page.";
+      return;
+    }
+
     var openCount = trades.filter(function(t){return t.status==="open";}).length;
     var closed = trades.filter(function(t){return t.status==="closed";});
     var wins = closed.filter(function(t){return (Number(t.pnl)||0)>0;}).length;
@@ -1807,62 +1837,103 @@ async function fetchPrivate(){
       .filter(function(t){ return String(t.closed_at || "").slice(0,10) === todayUtc; })
       .reduce(function(s,t){ return s + (Number(t.pnl)||0); }, 0);
     var winRate = closed.length ? Math.round(wins/closed.length*100) : 0;
+
     $("#my-type").textContent = mem.account_type ? mem.account_type.toUpperCase() : "—";
     $("#my-balance").textContent = "$"+fmt(mem.balance);
-    $("#my-daily").textContent = money(dailyPnl); $("#my-daily").className="tile-v "+(Number(mem.daily_pnl)>=0?"up":"down");
+    $("#my-daily").textContent = money(dailyPnl);
+    $("#my-daily").className = "tile-v " + (dailyPnl>=0 ? "up" : "down");
     $("#my-open").textContent = openCount+" / "+(mem.max_positions||1);
-    $("#my-total").textContent = money(totalPnl); $("#my-total").className="tile-v "+(totalPnl>=0?"up":"down");
+    $("#my-total").textContent = money(totalPnl);
+    $("#my-total").className = "tile-v " + (totalPnl>=0 ? "up" : "down");
     $("#my-winrate").textContent = winRate+"%";
     $("#sync").textContent = "Last sync "+new Date().toISOString().substring(11,19)+" UTC · "+esc(loginid);
+
     $("#risk-pct").value = mem.risk_pct!=null?mem.risk_pct:1;
     $("#risk-max").value = mem.max_positions!=null?mem.max_positions:1;
     $("#risk-dloss").value = mem.daily_loss_limit!=null?mem.daily_loss_limit:5;
+
     var paused = mem.is_active===false;
     $("#btn-pause").style.display = paused ? "none" : "";
     $("#btn-resume").style.display = paused ? "" : "none";
+
     var banner=$("#priv-tier-banner"), btxt=$("#priv-tier-text");
-    if(paused){ banner.className="tier-banner pending"; btxt.textContent="Seat approved but paused — resume to let the engine trade "+esc(loginid)+"."; }
-    else { banner.className="tier-banner live"; btxt.textContent=(SP.tier||"").toUpperCase()+" seat active — engine trading "+esc(loginid)+"."; }
+    var isGuest = !SP.tier || SP.tier === "guest";
+    if(paused){
+      banner.className="tier-banner pending";
+      btxt.textContent = isGuest
+        ? "Demo/Options balance synced — paid seat required to start the engine."
+        : "Seat approved but paused — resume to let the engine trade.";
+    } else {
+      banner.className="tier-banner live";
+      btxt.textContent=(SP.tier||"").toUpperCase()+" seat active — engine trading "+esc(loginid);
+    }
+
     renderStats();
   }catch(e){ showErr("Private panel: "+e.message); }
 }
 /* FIXED RESUME/PAUSE — writes the member row, verifies with .select() */
-  async function setSeatState(active){
-    if(!SP.uid){ openAuth("pass"); return; }
-    if(!SP.tier || SP.tier === "guest"){ toast("Seat pending approval — pay to start the bot."); return; }
-    var sel = (SP.primary && SP.primary.deriv_loginid) ||
-          (SP.links && SP.links[0] && SP.links[0].deriv_loginid);
-    if(!sel){ toast("No linked account — re-sync first."); return; }
-    try{
-      var r = await sp.from("sp_members")
-        .update({ is_active: active })
-        .eq("user_id", sel)
-        .select();                 // CRITICAL: without this, r.data is null
-      if(r.error) throw r.error;
-      if(!r.data || r.data.length === 0) throw new Error("RLS_BLOCKED");
-      SP.member = Object.assign(SP.member || {}, { is_active: active });
-      renderAccount();
-      if(typeof fetchPrivate === "function") await fetchPrivate();
-if(typeof renderTradeConsole === "function") renderTradeConsole();
-      toast(active ? "Resumed — engine watching for crossovers" : "Paused");
-    }catch(e){
-      toast("Update failed: " + (e.message === "RLS_BLOCKED"
-        ? "database blocked the write (RLS). Run the policy SQL." : e.message));
-    }
+async function setSeatState(active){
+  if(!SP.uid){ openAuth("pass"); return; }
+  if(!SP.tier || SP.tier === "guest"){
+    toast("Seat pending approval — pay to start the bot.");
+    return;
   }
+  var tok = derivSession();
+  if(!tok){ toast("No Deriv session — reconnect Deriv first."); return; }
+  try{
+    var r = await fetch(AUTH_BASE + "/api/trade/control", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + tok,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ action: active ? "resume" : "pause" })
+    });
+    var d = {};
+    try{ d = await r.json(); }catch(_){}
+    if(!r.ok){
+      if(d.error === "member_not_provisioned"){
+        throw new Error("Open the Account page once to link your account, then retry.");
+      }
+      if(d.error === "not_entitled"){
+        throw new Error("Paid seat required.");
+      }
+      throw new Error(d.detail || d.error || ("HTTP " + r.status));
+    }
+    var running = d.running !== undefined ? !!d.running : active;
+    SP.member = Object.assign(SP.member || {}, { is_active: running });
+    renderAccount();
+    if(typeof fetchPrivate === "function") await fetchPrivate();
+    if(typeof renderTradeConsole === "function") renderTradeConsole();
+    toast(running ? "Resumed — engine watching for crossovers" : "Paused");
+    if(typeof Sound !== "undefined" && Sound.win) Sound.win();
+  }catch(e){
+    toast("Update failed: " + e.message);
+    if(typeof Sound !== "undefined" && Sound.loss) Sound.loss();
+  }
+}
   $("#btn-pause").addEventListener("click", function(){ setSeatState(false); });
   $("#btn-resume").addEventListener("click", function(){ setSeatState(true); });
 $("#risk-save").addEventListener("click", async function(){
   if(!SP.member||!SP.primary){ $("#risk-note").textContent="Link a Deriv account first."; return; }
+  if(!SP.tier||SP.tier==="guest"){ $("#risk-note").textContent="Paid seat required."; return; }
   var rp=Math.min(10,Math.max(0.1,parseFloat($("#risk-pct").value)||1));
   var rm=Math.min(5,Math.max(1,parseInt($("#risk-max").value)||1));
   var rd=Math.min(25,Math.max(1,parseFloat($("#risk-dloss").value)||5));
   try{
-    var res = await sp.from("sp_members").update({risk_pct:rp,max_positions:rm,daily_loss_limit:rd}).eq("user_id", SP.primary.deriv_loginid);
-    if(res.error) throw res.error;
-    $("#risk-note").innerHTML="<b>Saved.</b> Risk "+rp+"% · max "+rm+" · daily limit "+rd+"%. Applies within ~60s.";
-    toast("Risk settings saved"); Sound.win();
-  }catch(e){ $("#risk-note").textContent="Save failed: "+e.message; Sound.loss(); }
+    var tok=derivSession();
+    if(!tok) throw new Error("No Deriv session — reconnect.");
+    var r=await fetch(AUTH_BASE + "/api/trade/risk",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+tok,"Content-Type":"application/json"},
+      body:JSON.stringify({risk_pct:rp,max_positions:rm,daily_loss_limit:rd})
+    });
+    var d={}; try{ d=await r.json(); }catch(_){}
+    if(!r.ok) throw new Error(d.detail||d.error||("HTTP "+r.status));
+    $("#risk-note").innerHTML="<b>Saved.</b> Risk "+rp+"% · max "+rm+" · daily loss "+rd+"%";
+    toast("Risk settings saved");
+    if(typeof Sound !== "undefined" && Sound.win) Sound.win();
+  }catch(e){ $("#risk-note").textContent="Save failed: "+e.message; }
 });
 $("#btn-refresh").addEventListener("click", function(){ fetchPublicCockpit(); fetchPrivate(); toast("Refreshed"); });
 $("#trade-btn-resume").addEventListener("click", async function(){
@@ -1873,16 +1944,25 @@ $("#trade-btn-pause").addEventListener("click", async function(){
 });
 $("#trade-btn-refresh").addEventListener("click", function(){ renderTradeConsole(); toast("Refreshed"); });
 $("#trade-risk-save").addEventListener("click", async function(){
-  if(!SP.member||!SP.primary||!SP.tier||SP.tier==="guest"){ setT("trade-risk-note","Paid seat required."); return; }
+  if(!SP.member||!SP.primary){ setT("trade-risk-note","Link a Deriv account first."); return; }
+  if(!SP.tier||SP.tier==="guest"){ setT("trade-risk-note","Paid seat required."); return; }
   var rp=Math.min(10,Math.max(0.1,parseFloat($("#trade-risk-pct").value)||1));
   var rm=Math.min(5,Math.max(1,parseInt($("#trade-risk-max").value)||1));
   var rd=Math.min(25,Math.max(1,parseFloat($("#trade-risk-dloss").value)||5));
   try{
-    var res = await sp.from("sp_members").update({risk_pct:rp,max_positions:rm,daily_loss_limit:rd}).eq("user_id", SP.primary.deriv_loginid);
-    if(res.error) throw res.error;
-    setT("trade-risk-note","<b>Saved.</b> Risk "+rp+"% · max "+rm+" · daily limit "+rd+"%. Applies within ~60s.");
-    toast("Risk settings saved"); Sound.win();
-  }catch(e){ setT("trade-risk-note","Save failed: "+e.message); Sound.loss(); }
+    var tok=derivSession();
+    if(!tok) throw new Error("No Deriv session — reconnect.");
+    var r=await fetch(AUTH_BASE + "/api/trade/risk",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+tok,"Content-Type":"application/json"},
+      body:JSON.stringify({risk_pct:rp,max_positions:rm,daily_loss_limit:rd})
+    });
+    var d={}; try{ d=await r.json(); }catch(_){}
+    if(!r.ok) throw new Error(d.detail||d.error||("HTTP "+r.status));
+    setT("trade-risk-note","Saved. Risk "+rp+"% · max "+rm+" · daily loss "+rd+"%");
+    toast("Risk settings saved");
+    if(typeof Sound !== "undefined" && Sound.win) Sound.win();
+  }catch(e){ setT("trade-risk-note","Save failed: "+e.message); }
 });
 $("#trade-gate-signin-btn").addEventListener("click", function(){ openAuth("pass"); });
 function acctType(id, mem){
@@ -1911,18 +1991,48 @@ function renderEngineAccounts(){
 }
 async function selectEngineAccount(loginid){
   if(!SP_READY||!SP.uid) return;
-  if(!SP.tier || SP.tier === "guest"){ toast("Seat pending approval — pay to switch accounts."); return; }
-  for(var i=0;i<SP.links.length;i++){ await sp.from("sp_members").update({is_active:false}).eq("user_id", SP.links[i].deriv_loginid); }
-  for(var j=0;j<SP.links.length;j++){ await sp.from("sp_deriv_links").update({is_primary: SP.links[j].deriv_loginid===loginid}).eq("user_id", SP.uid).eq("deriv_loginid", SP.links[j].deriv_loginid); }
-  var type=acctType(loginid, null);
-  var note=document.getElementById("engine-acct-note");
-  if(note){ note.className="inline-note"; note.innerHTML = type==="real"
-    ? "<b>REAL account selected.</b> The engine will trade real funds once you press Resume. ❚❚ Pause stops new entries any time."
-    : "Demo selected — virtual-funds validation mode."; }
-  toast("Engine account set · "+loginid+" · paused until Resume");
-  await refreshAuthUI(); renderEngineAccounts();
-  if(currentRoute()==="cockpit"){ applyCockpitGates(); fetchPrivate(); }
-  Sound.click();
+  if(!SP.tier || SP.tier === "guest"){
+    toast("Seat pending approval — pay to switch accounts.");
+    return;
+  }
+  var tok = derivSession();
+  if(!tok){ toast("No Deriv session — reconnect Deriv first."); return; }
+  try{
+    var r = await fetch(AUTH_BASE + "/api/trade/switch", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + tok,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ loginid: loginid })
+    });
+    var d = {};
+    try{ d = await r.json(); }catch(_){}
+    if(!r.ok){
+      if(d.error === "not_entitled") throw new Error("Paid seat required.");
+      if(d.error === "not_linked") throw new Error("Account not linked to your profile.");
+      throw new Error(d.detail || d.error || ("HTTP " + r.status));
+    }
+
+    var type = acctType(loginid, null);
+    var note = document.getElementById("engine-acct-note");
+    if(note){
+      note.className = "inline-note";
+      note.innerHTML = type === "real"
+        ? "<b>REAL account selected.</b> The engine will trade real funds once you press Resume."
+        : "Demo selected — virtual-funds validation mode.";
+    }
+
+    toast("Engine account set · " + loginid + " · paused until Resume");
+    await refreshAuthUI();
+    renderEngineAccounts();
+    if(currentRoute() === "cockpit"){ applyCockpitGates(); fetchPrivate(); }
+    if(currentRoute() === "trade"){ renderTradeConsole(); }
+    if(typeof Sound !== "undefined" && Sound.click) Sound.click();
+  }catch(e){
+    toast("Switch failed: " + e.message);
+    if(typeof Sound !== "undefined" && Sound.loss) Sound.loss();
+  }
 }
 function startCockpit(){
   if(currentRoute()==="trade") renderTradeConsole();
