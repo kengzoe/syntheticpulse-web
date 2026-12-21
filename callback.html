@@ -84,17 +84,20 @@ p{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:12px}
     }
 
     var sp = null, uid = null;
+    // 1. Reliable: read uid saved by index.html before Deriv redirect
+    try{ uid = sessionStorage.getItem("sp_oauth_uid") || null; }catch(e){}
+    // 2. Fallback: read Supabase session with URL detection disabled
     try{
       if(window.supabase && SUPABASE_URL && SUPABASE_ANON){
-        sp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth:{ persistSession:true, detectSessionInUrl:false } });
+        sp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
+          auth: { detectSessionInUrl: false, persistSession: true, autoRefreshToken: false }
+        });
         var sess = await sp.auth.getSession();
         var user = sess && sess.data && sess.data.session ? sess.data.session.user : null;
-        if(user) uid = user.id;
+        if(user && user.id) uid = user.id;
       }
     }catch(e){ console.warn("Supabase read failed:", e); }
-
     var verifier = sessionStorage.getItem("sp_pkce_verifier") || "";
-
     try{
       // Step 1: Wake up the service
       await wakeUpService();
