@@ -2803,6 +2803,37 @@ window.SP_BOOTED = true;
     });
   };
 })();
+/* ══════════ SP-FIX v5 · single writer for P&L tiles + sync stamp ══════════ */
+(function(){
+  function el5(id){ return document.getElementById(id); }
+  function m5(n){ var v=Number(n)||0;
+    return (v<0?"-":"+")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function stats5(){
+    var closed=(SP.trades||[]).filter(function(t){
+      return t.status==="closed" && t.exit_reason!=="legacy_quarantine"; });
+    var today=new Date().toISOString().slice(0,10);
+    var daily=closed.filter(function(t){ return String(t.closed_at||"").slice(0,10)===today; })
+                    .reduce(function(s,t){ return s+(Number(t.pnl)||0); },0);
+    var total=closed.reduce(function(s,t){ return s+(Number(t.pnl)||0); },0);
+    var wins=closed.filter(function(t){ return Number(t.pnl)>0; }).length;
+    var wr=closed.length?Math.round(wins/closed.length*100):0;
+    function set(id,v){ var e=el5(id); if(e) e.textContent=v; }
+    set("my-daily",m5(daily));  set("my-total",m5(total));  set("my-winrate",wr+"%");
+    set("trade-daily",m5(daily)); set("trade-total",m5(total)); set("trade-winrate",wr+"%");
+    var stamp="Live from Deriv · "+new Date().toISOString().slice(11,19)+" UTC · "+(SP.primary||"");
+    set("sync",stamp); set("trade-sync",stamp);
+  }
+  /* wrap the ORIGINAL console renderer so its unfiltered write is corrected
+     in the same tick — no visible flicker, no competing interval */
+  if(typeof renderTradeConsole==="function"){
+    var _rtc5=renderTradeConsole;
+    renderTradeConsole=function(){ _rtc5(); stats5(); };
+  }
+  /* wrap fetchPrivate too (v3 already wraps it; this guarantees stamp unity) */
+  var _fp5=fetchPrivate;
+  fetchPrivate=async function(){ await _fp5(); stats5(); };
+  setInterval(function(){ if(!document.hidden) stats5(); },10000);
+})();
 })();
 </script>
 </body>
