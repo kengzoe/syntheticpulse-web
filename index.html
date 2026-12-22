@@ -1363,19 +1363,37 @@ el("menu-signout").onclick=async function(){
 
 /* ── DERIV OAUTH & ACCOUNT STATE ── */
 function b64url(buf){ return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+
 function startOAuth(mode){
   if(!SP.uid){ openAuth("pass"); toast("Sign in to SyntheticPulse first"); return; }
-  var st=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(b){return b.toString(16).padStart(2,"0");}).join("");
-  try{ localStorage.setItem("sp_oauth_state",st); localStorage.setItem("sp_oauth_uid",SP.uid); }catch(e){}
-  var p=new URLSearchParams({
-    response_type:"code",
-    client_id:CLIENT_ID,
-    redirect_uri:REDIRECT_URI,
-    scope:"trade",
-    state:st
+  var charset="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+  var arr=crypto.getRandomValues(new Uint8Array(64)), verifier="";
+  for(var i=0;i<arr.length;i++) verifier+=charset[arr[i]%66];
+
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function(hash){
+    var challenge=b64url(hash);
+    var stB=crypto.getRandomValues(new Uint8Array(16)), randState="";
+    for(var j=0;j<stB.length;j++) randState+=stB[j].toString(16).padStart(2,"0");
+    
+    // EMBED VERIFIER IN STATE so mobile storage cannot lose it!
+    var combinedState = randState + "." + verifier;
+    
+    try{
+      localStorage.setItem("sp_oauth_uid", SP.uid);
+    }catch(e){}
+
+    var p=new URLSearchParams({
+      response_type: "code",
+      client_id: CLIENT_ID,
+      redirect_uri: REDIRECT_URI,
+      scope: "trade",
+      state: combinedState,
+      code_challenge: challenge,
+      code_challenge_method: "S256"
+    });
+    if(mode==="signup"){ p.set("prompt","registration"); p.set("t",AFFILIATE_T); p.set("utm_medium","affiliate"); p.set("utm_campaign","syntheticpulse"); }
+    location.assign(AUTH_URL+"?"+p.toString());
   });
-  if(mode==="signup"){ p.set("prompt","registration"); p.set("t",AFFILIATE_T); p.set("utm_medium","affiliate"); p.set("utm_campaign","syntheticpulse"); }
-  location.assign(AUTH_URL+"?"+p.toString());
 }
 function acctType(id,mem){
   id=String(id||"");
