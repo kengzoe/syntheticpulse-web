@@ -1365,19 +1365,17 @@ el("menu-signout").onclick=async function(){
 function b64url(buf){ return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function startOAuth(mode){
   if(!SP.uid){ openAuth("pass"); toast("Sign in to SyntheticPulse first"); return; }
-  var cs="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~", a=crypto.getRandomValues(new Uint8Array(64)), ver="";
-  for(var i=0;i<a.length;i++) ver+=cs[a[i]%66];
-  return crypto.subtle.digest("SHA-256",new TextEncoder().encode(ver)).then(function(h){
-    var st=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(b){return b.toString(16).padStart(2,"0");}).join("");
-    try{
-      localStorage.setItem("sp_pkce_verifier",ver);
-      localStorage.setItem("sp_oauth_state",st);
-      localStorage.setItem("sp_oauth_uid",SP.uid);
-    }catch(e){}
-    var p=new URLSearchParams({response_type:"code",client_id:CLIENT_ID,redirect_uri:REDIRECT_URI,scope:"trade",state:st,code_challenge:b64url(h),code_challenge_method:"S256"});
-    if(mode==="signup"){ p.set("prompt","registration"); p.set("t",AFFILIATE_T); p.set("utm_medium","affiliate"); p.set("utm_campaign","syntheticpulse"); }
-    location.assign(AUTH_URL+"?"+p.toString());
+  var st=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(b){return b.toString(16).padStart(2,"0");}).join("");
+  try{ localStorage.setItem("sp_oauth_state",st); localStorage.setItem("sp_oauth_uid",SP.uid); }catch(e){}
+  var p=new URLSearchParams({
+    response_type:"code",
+    client_id:CLIENT_ID,
+    redirect_uri:REDIRECT_URI,
+    scope:"trade",
+    state:st
   });
+  if(mode==="signup"){ p.set("prompt","registration"); p.set("t",AFFILIATE_T); p.set("utm_medium","affiliate"); p.set("utm_campaign","syntheticpulse"); }
+  location.assign(AUTH_URL+"?"+p.toString());
 }
 function acctType(id,mem){
   id=String(id||"");
