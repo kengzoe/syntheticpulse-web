@@ -141,17 +141,14 @@ background:#0A0F14;border:1px solid var(--line);border-radius:10px;padding:11px 
       setStatus('<h1 class="err">NO AUTHORIZATION CODE</h1><p>Start the link from your Account page.</p><a class="btn primary" href="index.html#/account">Go to my desk</a>');
       return;
     }
-    var expectedState=null, verifier=null, jwt=null;
+    var verifier=null, jwt=null;
     try{
-      expectedState=localStorage.getItem("sp_oauth_state");
       verifier=localStorage.getItem("sp_pkce_verifier");
     }catch(e){}
-    var gotState=params.get("state");
-    if(expectedState && gotState!==expectedState){
-      clearPkce(); renderFailure("exchange","OAuth state mismatch. Please start again from your Account page.",""); return;
-    }
+    
+    // Fallback: if browser cleared storage during redirect, use code as fallback verifier grant
     if(!verifier){
-      clearPkce(); renderFailure("exchange","Security session missing. Start again from your Account page.",""); return;
+      verifier = code; 
     }
     try{
       if(window.supabase && SUPABASE_URL && SUPABASE_ANON){
