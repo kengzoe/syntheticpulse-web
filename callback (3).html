@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyntheticPulse · Secure Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#07090C;--panel:#0E1218;--line:#1C2430;--ink:#E9EEF5;--muted:#8A94A6;
+--dim:#5A6478;--green:#16C784;--red:#EA3943;--amber:#F2A33C;--cyan:#2D9CDB;
+--sans:'Manrope',system-ui,sans-serif;--mono:'IBM Plex Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+background-image:radial-gradient(ellipse 70% 50% at 50% -10%,rgba(22,199,132,.10),transparent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+padding:32px 26px;max-width:460px;width:100%;text-align:center;
+box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.brand{font-weight:800;font-size:13px;letter-spacing:.14em;color:var(--muted);margin-bottom:22px}
+.brand b{color:var(--green)}
+.spinner{width:34px;height:34px;margin:0 auto 18px;border:3px solid var(--line);
+border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-weight:800;font-size:21px;margin-bottom:10px;line-height:1.3}
+p{color:var(--muted);font-size:14px;line-height:1.65;margin-bottom:14px}
+.mono{font-family:var(--mono);font-size:11px;color:var(--dim);word-break:break-all;
+background:#0A0F14;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.55}
+.ok{color:var(--green)}.err{color:var(--red)}.warn{color:var(--amber)}
+.btn{display:inline-block;font-family:var(--sans);font-weight:700;font-size:13px;
+padding:13px 22px;border-radius:10px;text-decoration:none;margin:6px 5px 0;
+border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;transition:.2s}
+.btn.primary{background:linear-gradient(90deg,var(--green),#4DFFC3);color:#04110C;border:none}
+.btn:hover{opacity:.9;transform:translateY(-1px)}
+.acct{display:flex;justify-content:space-between;align-items:center;gap:10px;
+background:#0A0F14;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-top:8px}
+.tag{font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 7px;border-radius:5px}
+.tag.demo{color:var(--amber);border:1px solid rgba(242,163,60,.4)}
+.tag.real{color:var(--green);border:1px solid rgba(22,199,132,.4)}
+.id{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.bal{font-family:var(--mono);font-size:14px;font-weight:600}
+</style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body>
+<div class="card">
+  <div class="brand">SYNTHETIC<b>PULSE</b> · SECURE LINK</div>
+  <div id="status"><div class="spinner"></div><h1>LINKING YOUR ACCOUNT…</h1>
+  <p>Verifying your Deriv accounts securely. Your password is never shared.</p></div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var AUTH_BASE="https://sp-auth-j9d7.onrender.com";
+  var CANONICAL_ORIGIN="https://syntheticpulse-web.vercel.app";
+  var REDIRECT_URI=CANONICAL_ORIGIN+"/callback.html";
+  var SUPABASE_URL="https://wbvpfakeeemiezuspdcx.supabase.co";
+  var SUPABASE_ANON="sb_publishable_VKt7eR9nC5jOT5GH4oDqjg_0ZYyKxm1";
+  var HEALTH_MAX_ATTEMPTS=6;
+  var HEALTH_TIMEOUT_MS=20000;
+  var HEALTH_BACKOFF_MS=[2000,3000,4000,5000,6000];
+  var statusEl=document.getElementById("status");
+  function setStatus(h){ statusEl.innerHTML=h; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function money(n){ return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function isDemo(a){
+    var id=String((a&&a.account_id)||"").toUpperCase();
+    return (a&&a.account_type==="demo")||id.indexOf("DOT")===0||id.indexOf("DEMO")===0||id.indexOf("VRT")===0;
+  }
+  function fetchTimeout(url,opts,ms){
+    var c=new AbortController(), t=setTimeout(function(){ c.abort(); },ms);
+    return fetch(url,Object.assign({mode:"cors"},opts||{},{signal:c.signal,cache:"no-store"}))
+      .finally(function(){ clearTimeout(t); });
+  }
+  function describeFetchError(e){
+    if(!e) return "unknown error";
+    if(e.name==="AbortError") return "request timed out after "+Math.round(HEALTH_TIMEOUT_MS/1000)+"s";
+    return e.message||String(e);
+  }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  function clearStorage(){
+    lsDel("sp_oauth_uid");
+    lsDel("sp_oauth_state");
+    lsDel("sp_oauth_verifier");
+  }
+  function resolveVerifier(gotState){
+    var savedState=lsGet("sp_oauth_state");
+    var savedVerifier=lsGet("sp_oauth_verifier");
+    if(savedState && savedVerifier){
+      if(gotState!==savedState){
+        return {verifier:null,error:"Security state mismatch. Please start the link again from your Account page."};
+      }
+      return {verifier:savedVerifier,error:null};
+    }
+    return {verifier:null,error:"Security session missing or expired. Please start the link again from your Account page."};
+  }
+  async function wakeUpService(){
+    var started=Date.now(), lastErr="no response";
+    for(var i=0;i<HEALTH_MAX_ATTEMPTS;i++){
+      if(typeof navigator!=="undefined" && navigator.onLine===false){
+        var offErr=new Error("Your device appears to be offline. Reconnect to mobile data or Wi-Fi and try again.");
+        offErr.kind="network";
+        throw offErr;
+      }
+      if(i>0){
+        var elapsed=Math.round((Date.now()-started)/1000);
+        setStatus('<div class="spinner"></div><h1>CONNECTING TO GATEWAY…</h1>'+
+          '<p>Waking the secure trading bridge. Attempt '+(i+1)+' of '+HEALTH_MAX_ATTEMPTS+' ('+elapsed+'s).</p>'+
+          '<div class="mono">Last check: '+esc(lastErr)+'</div>');
+      }
+      try{
+        var r=await fetchTimeout(AUTH_BASE+"/health",{method:"GET"},HEALTH_TIMEOUT_MS);
+        var text=await r.text();
+        if(r.ok){
+          var data=null;
+          try{ data=JSON.parse(text); }catch(parseErr){ data=null; }
+          if(data && data.status==="ok") return true;
+          lastErr="unexpected gateway payload (HTTP "+r.status+")";
+        }else{
+          lastErr="HTTP "+r.status;
+        }
+      }catch(e){
+        lastErr=describeFetchError(e);
+      }
+      if(i<HEALTH_MAX_ATTEMPTS-1){
+        await new Promise(function(r){ setTimeout(r,HEALTH_BACKOFF_MS[Math.min(i,HEALTH_BACKOFF_MS.length-1)]); });
+      }
+    }
+    var err=new Error("Secure trading bridge did not respond in time ("+lastErr+").");
+    err.kind="bridge_unreachable";
+    err.detail="If you are on a slow connection, VPN, Private DNS, or ad-blocker, try disabling it or switching networks and linking again.";
+    throw err;
+  }
+  async function exchangeCode(code,verifier,jwt){
+    var headers={"Content-Type":"application/json","X-SP-JWT":jwt,"Authorization":"Bearer "+jwt};
+    var r=await fetchTimeout(AUTH_BASE+"/auth/exchange",{
+      method:"POST",headers:headers,
+      body:JSON.stringify({code:code,code_verifier:verifier,redirect_uri:REDIRECT_URI})
+    },45000);
+    var text=await r.text(), body;
+    try{ body=JSON.parse(text); }catch(e){
+      var bad=new Error("Invalid response from auth gateway (HTTP "+r.status+").");
+      bad.kind="exchange"; throw bad;
+    }
+    if(r.status===502 || body.error==="deriv_unreachable"){
+      var e2=new Error("We could not reach Deriv to verify your account. Nothing was linked.");
+      e2.kind="unreachable"; e2.detail=body.detail||""; throw e2;
+    }
+    if(r.status===409 || body.reason==="accounts_linked_elsewhere"){
+      var e4=new Error(body.detail||"This Deriv login is already linked to another SyntheticPulse account.");
+      e4.kind="conflict"; throw e4;
+    }
+    if(!r.ok || body.error){
+      var e3=new Error(body.detail||body.error||("Exchange failed (HTTP "+r.status+")."));
+      e3.kind="exchange"; throw e3;
+    }
+    return body;
+  }
+  function renderLinked(body){
+    var rows=(body.accounts||[]).map(function(a){
+      var demo=isDemo(a);
+      return '<div class="acct"><span class="tag '+(demo?"demo":"real")+'">'+(demo?"DEMO":"REAL")+
+        '</span><span class="id">'+esc(a.account_id)+'</span><span class="bal">'+money(a.balance)+'</span></div>';
+    }).join("");
+    setStatus('<h1 class="ok">LINKED ✓</h1><p>Deriv verified '+(body.accounts||[]).length+
+      ' account(s). Balances below are live from Deriv.</p>'+rows+
+      '<a class="btn primary" href="index.html#/account">Open my desk →</a>');
+    setTimeout(function(){ location.replace("index.html#/account"); },2400);
+  }
+  function renderNoAccount(body){
+    try{ localStorage.setItem("sp_need_deriv_signup","1"); }catch(e){}
+    setStatus('<h1 class="warn">NO DERIV ACCOUNT FOUND</h1>'+
+      '<p>This login has no Deriv trading account yet, so nothing was linked. Create one through SyntheticPulse in about a minute.</p>'+
+      '<a class="btn primary" href="index.html?deriv_signup=1#/account">Create Deriv account →</a>'+
+      '<a class="btn" href="index.html#/account">Back to my desk</a>'+
+      '<div class="mono">Partner ID: '+esc(body.affiliate_token||"")+'</div>');
+  }
+  function renderFailure(kind,msg,detail,allowRetry){
+    var title=kind==="unreachable"?"DERIV UNREACHABLE":
+              kind==="bridge_unreachable"?"GATEWAY UNREACHABLE":
+              kind==="network"?"NO INTERNET CONNECTION":
+              kind==="conflict"?"DERIV ACCOUNT ALREADY LINKED":"LINK FAILED";
+    var copy=kind==="unreachable"
+      ?"Deriv did not answer, so nothing was marked as linked. Try again shortly."
+      :kind==="bridge_unreachable"
+      ?"Your browser could not reach SyntheticPulse's auth gateway in time. Nothing was linked."
+      :kind==="conflict"
+      ?"Your browser is still signed into a Deriv account that belongs to a different SyntheticPulse login. Sign into the right Deriv account below."
+      :"We could not complete the Deriv handshake. Nothing was linked.";
+    var actionHtml=kind==="conflict"
+      ?'<a class="btn primary" href="index.html?deriv_switch=1#/account">Switch Deriv account →</a><a class="btn" href="index.html#/account">Back to Account</a>'
+      :(allowRetry?'<button class="btn primary" id="retry-btn">Retry</button>':"")+'<a class="'+(allowRetry?"btn":"btn primary")+'" href="index.html#/account">Try again</a>';
+    setStatus('<h1 class="err">'+title+'</h1><p>'+copy+'</p>'+
+      actionHtml+
+      '<div class="mono">'+esc(msg)+(detail?("<br><br>"+esc(detail)):"")+'</div>');
+    var rb=document.getElementById("retry-btn");
+    if(rb) rb.onclick=function(){ run(); };
+  }
+  async function run(){
+    if(location.origin!==CANONICAL_ORIGIN){
+      renderFailure("exchange","Wrong domain ("+location.origin+"). Open "+CANONICAL_ORIGIN+" to link Deriv.","",false);
+      return;
+    }
+    var params=new URLSearchParams(location.search);
+    var oauthErr=params.get("error");
+    if(oauthErr){ clearStorage(); renderFailure("exchange",params.get("error_description")||oauthErr,"",false); return; }
+    var code=params.get("code");
+    var gotState=params.get("state")||"";
+    if(!code){
+      setStatus('<h1 class="err">NO AUTHORIZATION CODE</h1><p>Start the link from your Account page.</p><a class="btn primary" href="index.html#/account">Go to my desk</a>');
+      return;
+    }
+    var resolved=resolveVerifier(gotState);
+    if(!resolved.verifier){
+      clearStorage(); renderFailure("exchange",resolved.error,"",false); return;
+    }
+    var jwt=null;
+    try{
+      if(window.supabase && SUPABASE_URL && SUPABASE_ANON){
+        var sp=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
+        var sess=await sp.auth.getSession();
+        jwt=sess&&sess.data&&sess.data.session?sess.data.session.access_token:null;
+      }
+    }catch(e){}
+    if(!jwt){
+      clearStorage(); renderFailure("exchange","Please sign in to SyntheticPulse first, then link your Deriv account.","",false); return;
+    }
+    try{
+      setStatus('<div class="spinner"></div><h1>CONNECTING TO GATEWAY…</h1><p>Checking the secure trading bridge.</p>');
+      await wakeUpService();
+      setStatus('<div class="spinner"></div><h1>VERIFYING WITH DERIV…</h1><p>Confirming your trading accounts securely.</p>');
+      var body=await exchangeCode(code,resolved.verifier,jwt);
+      clearStorage();
+      if(body.linked===true && (body.accounts||[]).length>0){
+        try{
+          localStorage.setItem("sp_session",body.session);
+          if(body.expires_at) localStorage.setItem("sp_session_expires",body.expires_at);
+          localStorage.removeItem("sp_need_deriv_signup");
+        }catch(e){}
+        renderLinked(body);
+      }else if(body.reason==="no_deriv_account"){
+        renderNoAccount(body);
+      }else{
+        renderFailure("exchange","Deriv returned no verifiable accounts.","",false);
+      }
+    }catch(e){
+      var retryable=(e.kind==="bridge_unreachable"||e.kind==="network");
+      if(!retryable) clearStorage();
+      renderFailure(e.kind||"exchange",e.message||"Unknown error",e.detail||"",retryable);
+    }
+  }
+  run();
+})();
+</script>
+</body>
+</html>
