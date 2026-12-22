@@ -485,6 +485,27 @@ footer{border-top:1px solid var(--line);background:rgba(0,0,0,.35);padding:52px 
   .ecg-line{animation:none;stroke-dashoffset:0}.ecg-dot{display:none}.sp-candles span{animation:none}
   html{scroll-behavior:auto}.rv{transition:none;opacity:1;translate:0 0}[data-view].on,.as-panel{animation:none}
 }
+/* Compact LAST, TREND, and ATR telemetry boxes only */
+#view-cockpit > .wrap > section > .tiles.rv.d2 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#view-cockpit > .wrap > section > .tiles.rv.d2 > .tile {
+  padding: 8px 12px;
+}
+#view-cockpit > .wrap > section > .tiles.rv.d2 .tile-l {
+  font-size: 8px;
+  letter-spacing: .12em;
+  color: var(--dim);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+#view-cockpit > .wrap > section > .tiles.rv.d2 .tile-v {
+  font-size: 14px;
+  font-weight: 600;
+}
 </style>
 <script>
 setTimeout(function(){
@@ -673,13 +694,6 @@ setTimeout(function(){
         </div>
         <div class="chart-wrap" id="chart-wrap"><canvas id="main-canvas" role="img" aria-label="Live candlestick chart with EMA and ATR overlays"></canvas></div>
       </div>
-      <div class="tiles rv d2">
-        <div class="tile"><div class="tile-l">Last</div><div class="tile-v" id="stat-last">—</div></div>
-        <div class="tile"><div class="tile-l">Trend</div><div class="tile-v" id="stat-trend">—</div></div>
-        <div class="tile"><div class="tile-l">ATR(14)</div><div class="tile-v" id="stat-atr">—</div></div>
-      </div>
-      <div class="pos-strip rv d2" id="pos-strip">FLAT · awaiting EMA-9 × EMA-21 crossover</div>
-
       <div id="gate-signin" class="private-gate rv d2" style="display:none">
         <h3>Sign in to route trades</h3>
         <p>You're watching the engine's public telemetry. Create a free SyntheticPulse account to unlock your private layer — live balance, open positions, and the controls that govern execution on your account.</p>
