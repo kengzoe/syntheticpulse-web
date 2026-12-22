@@ -79,11 +79,11 @@ background:#0A0F14;border:1px solid var(--line);border-radius:10px;padding:11px 
     }
     throw new Error("Secure trading bridge did not respond in time. Please try again.");
   }
-  async function exchangeCode(code,verifier,jwt){
+  async function exchangeCode(code,jwt){
     var headers={"Content-Type":"application/json","X-SP-JWT":jwt};
     var r=await fetchTimeout(AUTH_BASE+"/auth/exchange",{
       method:"POST",headers:headers,
-      body:JSON.stringify({code:code,code_verifier:verifier,redirect_uri:location.origin + location.pathname})
+      body:JSON.stringify({code:code,redirect_uri:location.origin + location.pathname})
     },30000);
     var text=await r.text(), body;
     try{ body=JSON.parse(text); }catch(e){ throw new Error("Invalid response from auth gateway."); }
