@@ -7,10 +7,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307090C'/%3E%3Cpath d='M4 16h6l3-8 4 16 3-11 2 3h6' fill='none' stroke='%2316C784' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://sp-auth-j9d7.onrender.com" crossorigin>
 <link rel="preconnect" href="https://wbvpfakeeemiezuspdcx.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/runtime-config.js"></script>
 <style>
 :root{--bg:#07090C;--surface:#0A0F14;--panel:#0E1218;--raised:#141A22;--line:#1C2430;
   --ink:#E9EEF5;--muted:#8A94A6;--dim:#5A6478;--green:#16C784;--red:#EA3943;--cyan:#2D9CDB;--amber:#F2A33C;--violet:#9B6DFF;
@@ -155,7 +155,7 @@ html,body{background:#070B0A;color:#E9EEF5}
 (function(){
 "use strict";
 var SP_CFG = (typeof window !== "undefined" && window.__SP_CONFIG__) || {};
-var AUTH_BASE = String(SP_CFG.AUTH_BASE || "https://sp-auth-j9d7.onrender.com").replace(/\/+$/, "");
+var AUTH_BASE = String((window.SP_RUNTIME || {}).authBase || SP_CFG.AUTH_BASE || "https://syntheticpulse.pro/sp-auth").replace(/\/+$/, "");
 var SUPABASE_URL = String(SP_CFG.SUPABASE_URL || "https://wbvpfakeeemiezuspdcx.supabase.co").replace(/\/+$/, "");
 var SUPABASE_ANON = String(SP_CFG.SUPABASE_ANON || "sb_publishable_VKt7eR9nC5jOT5GH4oDqjg_0ZYyKxm1");
 var sb = null;

@@ -36,7 +36,7 @@
         { "key": "X-XSS-Protection", "value": "0" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://syntheticpulse.pro https://www.syntheticpulse.pro https://wbvpfakeeemiezuspdcx.supabase.co wss://wbvpfakeeemiezuspdcx.supabase.co https://auth.deriv.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://syntheticpulse.pro https://www.syntheticpulse.pro https://wbvpfakeeemiezuspdcx.supabase.co wss://wbvpfakeeemiezuspdcx.supabase.co https://auth.deriv.com https://api.derivws.com wss://api.derivws.com wss://ws.derivws.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         }
       ]
     }

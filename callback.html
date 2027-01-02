@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>SyntheticPulse v8.0 · Secure CFD Link</title>
+<title>SyntheticPulse v8.1 · Secure CFD Link</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/runtime-config.js"></script>
 <style>
 :root{--bg:#07090C;--panel:#0E1218;--line:#1C2430;--ink:#E9EEF5;--muted:#8A94A6;
 --dim:#5A6478;--green:#16C784;--red:#EA3943;--amber:#F2A33C;--cyan:#2D9CDB;
@@ -71,9 +72,9 @@ body{background:#070B0A;color:#E9EEF5}
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <div class="card">
-  <div class="brand">SYNTHETIC<b>PULSE</b> v8.0 · CFD LINK</div>
+  <div class="brand">SYNTHETIC<b>PULSE</b> v8.1 · CFD LINK</div>
   <div id="status"><div class="spinner"></div><h1>LINKING YOUR ACCOUNT…</h1>
-  <p>Verifying your Deriv identity securely for the v8.0 CFD engine. Your password is never shared.</p></div>
+  <p>Verifying your Deriv identity securely for the v8.1 CFD engine. Your password is never shared.</p></div>
 </div>
 <script>
 (function(){
@@ -100,7 +101,6 @@ body{background:#070B0A;color:#E9EEF5}
   function setStatus(h){ statusEl.innerHTML=h; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-  function money(n){ return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
   function isDemo(a){
     var id=String((a&&a.account_id)||"").toUpperCase();
     return (a&&a.account_type==="demo")||id.indexOf("DOT")===0||id.indexOf("DEMO")===0||id.indexOf("VRT")===0;
@@ -117,21 +117,22 @@ body{background:#070B0A;color:#E9EEF5}
   }
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+  function ssDel(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
   function clearStorage(){
-    lsDel("sp_oauth_uid");
-    lsDel("sp_oauth_state");
-    lsDel("sp_oauth_verifier");
+    lsDel("sp_oauth_uid"); lsDel("sp_oauth_state"); lsDel("sp_oauth_verifier");
+    ssDel("sp_oauth_uid"); ssDel("sp_oauth_state"); ssDel("sp_oauth_verifier");
   }
   function resolveVerifier(gotState){
-    var savedState=lsGet("sp_oauth_state");
-    var savedVerifier=lsGet("sp_oauth_verifier");
+    var savedState=lsGet("sp_oauth_state")||ssGet("sp_oauth_state");
+    var savedVerifier=lsGet("sp_oauth_verifier")||ssGet("sp_oauth_verifier");
     if(savedState && savedVerifier){
       if(gotState!==savedState){
-        return {verifier:null,error:"Security state mismatch. Please start the link again from your Account page."};
+        return {verifier:null,error:"Security state mismatch. Please start the Deriv link again from your Account page."};
       }
       return {verifier:savedVerifier,error:null};
     }
-    return {verifier:null,error:"Security session missing or expired. Please start the link again from your Account page."};
+    return {verifier:null,error:"Security session missing or expired (mobile browsers can clear tabs during redirect). Please return to Account & tap Connect Deriv again."};
   }
   async function wakeUpService(){
     var started=Date.now(), lastErr="no response";
@@ -198,20 +199,16 @@ body{background:#070B0A;color:#E9EEF5}
   function renderLinked(body){
     var rows=(body.accounts||[]).map(function(a){
       var demo=isDemo(a);
-      var cat=String((a&&a.category)||"options").toUpperCase();
-      var catLabel=cat==="CFD"?"CFDs·MT5":cat;
+      var cat=String((a&&a.category)||"cfd").toUpperCase();
+      var catLabel=cat==="CFD"?"MT5 CFD":cat==="WALLET"?"WALLET":"DERIV";
       return '<div class="acct"><span class="tag '+(demo?"demo":"real")+'">'+(demo?"DEMO":"REAL")+' · '+esc(catLabel)+
-        '</span><span class="id">'+esc(a.account_id)+'</span><span class="bal">'+money(a.balance)+'</span></div>';
+        '</span><span class="id">'+esc(a.account_id)+'</span></div>';
     }).join("");
-    var sum=body.summary||{};
-    var sumHtml=(sum.options_balance!=null||sum.wallet_balance!=null||sum.cfd_balance!=null)
-      ?'<div class="mono">Options '+money(sum.options_balance||0)+' · Wallets '+money(sum.wallet_balance||0)+' · CFDs '+money(sum.cfd_balance||0)+'</div>'
-      :"";
     setStatus('<h1 class="ok">LINKED ✓</h1><p>Deriv verified '+(body.accounts||[]).length+
-      ' account(s). Your v8.0 CFD cockpit is ready.</p>'+rows+sumHtml+
-      '<div class="next-note"><b>Next step:</b> On your Account page, enter your Deriv <b>MT5 Login, Trading Password, and Server</b> so you can simply tap <b>Resume</b> or <b>Pause</b> from your desk.</div>'+
-      '<a class="btn primary" href="index.html#/account">Open my desk →</a>');
-    setTimeout(function(){ location.replace("index.html#/account"); },2800);
+      ' account(s).</p>'+rows+
+      '<div class="next-note">Connect your Deriv MT5 account on the Account page. CFD equity appears after MT5 connects.</div>'+
+      '<a class="btn primary" href="index.html#/account">Open Account setup →</a>');
+    setTimeout(function(){ location.replace("index.html#/account"); },2400);
   }
   function renderNoAccount(body){
     try{ localStorage.setItem("sp_need_deriv_signup","1"); }catch(e){}
